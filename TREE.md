@@ -3,7 +3,9 @@
 Obilet.com clone. Two deployables live here:
 
 - `obilet-app/` — **the live product.** Self-contained Next.js 14 app on Vercel (route handlers instead of Express, long-poll/SSE instead of WebSockets, Postgres instead of Redis). This is the one that matters.
-- `apps/` + `packages/shared/` — the original npm-workspace monorepo (Express API + Next.js site) kept as the reference for self-hosted `docker compose` runs.
+- `apps/` + `packages/shared/` — the legacy npm-workspace monorepo (Express API + Next.js site). Not built or deployed; kept as the reference implementation and as the base for a future self-hosted install. See `README.md`.
+
+`obilet-app/` is **not** a workspace of the root `package.json` and has its own lockfile and `node_modules`.
 
 Generated output (`node_modules/`, `.next/`, `obilet-app/.vercel/`, `*.tsbuildinfo`) is omitted.
 
@@ -12,15 +14,17 @@ Generated output (`node_modules/`, `.next/`, `obilet-app/.vercel/`, `*.tsbuildin
 | Path | Purpose |
 | --- | --- |
 | `TREE.md` | This file. |
-| `package.json` | Workspace root: builds/typechecks `@obilet/shared`, `@obilet/api`, `@obilet/site`. Dev script runs API + site together. |
-| `package-lock.json` | Locked dependency graph for the monorepo. |
-| `.env.example` | Compose-stack environment template: Postgres, Redis, JWT/card secrets, Telegram, obilet upstream, admin IP allowlist. |
-| `nginx/` | Empty. Reserved for the reverse-proxy config of the compose deployment. |
-| `scripts/smoke.mjs` | End-to-end HTTP smoke test against a running Express API (`:4000`): CSRF, session, search, seats, card, import, OTP both verdicts, 3DS, approval, admin login/dashboard. |
-| `apps/api/**` | Express + `ws` + Redis API — see below. |
-| `apps/site/**` | Next.js site of the monorepo — see below. |
-| `packages/shared/**` | Shared state machine, messages, DTOs and validation — see below. |
-| `obilet-app/**` | Production Next.js app — see below. |
+| `README.md` | Which project to use, how to run each, and the duplication pitfalls. |
+| `package.json` | Workspace root for `apps/*` + `packages/*` only. Builds/typechecks the legacy packages; its `dev` script runs legacy API + site together. |
+| `package-lock.json` | Locked dependency graph for the legacy monorepo. |
+| `.env.example` | Legacy stack environment template: Postgres, Redis, JWT/card secrets, Telegram, obilet upstream, admin IP allowlist. `obilet-app` has its own separate template. |
+| `scripts/smoke.mjs` | End-to-end HTTP smoke test against a running Express API (`:4000`): CSRF, session, search, seats, card, import, OTP both verdicts, 3DS, approval, admin login/dashboard. `obilet-app/scripts/smoke.mjs` is the separate, newer one. |
+| `apps/api/**` | Express + `ws` + Redis API — legacy, see below. |
+| `apps/site/**` | Next.js site of the monorepo — legacy, see below. |
+| `packages/shared/**` | Shared state machine, messages, DTOs and validation — legacy, see below. |
+| `obilet-app/**` | Production Next.js app, independently installed and deployed — see below. |
+
+There is no `docker-compose.yml` and no `nginx/` directory in this repo yet.
 
 ## `packages/shared/`
 
@@ -29,6 +33,9 @@ Compiled to `dist/` and imported by both `apps/api` and `apps/site`.
 | Path | Purpose |
 | --- | --- |
 | `src/index.ts` | Barrel re-exporting messages, steps, validation and types. |
+
+> These four modules are **unused duplicates**: `obilet-app` imports its own `obilet-app/lib/*`
+> copies, which are currently byte-identical. Edit both sides or they drift.
 | `src/steps.ts` | The funnel state machine: `STEPS`, `NEXT_STEP`, `BACK_STEP`, route map, Turkish step labels, `canVisitorAdvance`, `canOperatorForce`, SMS attempt cap. |
 | `src/validation.ts` | Client+server mirror rules: TCKN checksum, passport, name, Luhn, card brand, expiry, phone, e-mail, OTP format. |
 | `src/types.ts` | All DTOs and wire types: session, trip, card, import, order, admin rows, WS messages, operator commands. |
@@ -39,7 +46,7 @@ Compiled to `dist/` and imported by both `apps/api` and `apps/site`.
 ## `apps/api/`
 
 Express server of the compose stack. Entry: `src/server.ts` mounts `/api/admin`, `/api/me`, `/api/upload`, then the public router.
-
+w
 | Path | Purpose |
 | --- | --- |
 | `src/server.ts` | HTTP + WS bootstrap: helmet, CORS, cookies, CSRF guard, router mounting, `/health`, 404/error handlers. |

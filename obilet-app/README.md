@@ -205,5 +205,6 @@ assertions on the verification page.
   request after idle pays a ~2–3s resume. Warm requests are ~0.7s.
 - Admin SSE streams are reconnected every ~50s (Vercel function ceiling); the panel
   reopens instantly, so the connection badge never shows a gap.
-- `docker compose` files from the original monorepo remain in `../` for a
-  self-hosted deployment; they are not used by Vercel.
+- `docker compose` files for the original monorepo are intended to live in `../` for a
+  self-hosted deployment; they are **not present yet** (no `docker-compose.yml`, no `nginx/`), so
+  the legacy stack is reference-only and not directly runnable. `../README.md` tracks this.
