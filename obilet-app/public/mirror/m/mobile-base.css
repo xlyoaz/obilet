@@ -1,0 +1,118 @@
+/*
+ * Base reset for the mobile mirror pages.
+ *
+ * obilet ships these declarations *inline* in the `<head>` of every mobile
+ * document, ahead of `/Mobile/dist/site.css`. Without them the browser default
+ * 8px body margin and 16px text scale leak in and the em-based mobile CSS
+ * (which assumes `<body>` sits flush at the viewport edge) lays out wrong, so
+ * the card columns and the 45.5em `limit-center` measure drift.
+ *
+ * Copied verbatim from the ZIP's own critical CSS block; keep in sync with
+ * `public/mirror/m/index.html`.
+ */
+
+a,
+button {
+  background: 0 0;
+}
+
+html {
+  -ms-text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  text-decoration: none;
+}
+
+img {
+  border: 0;
+  content-visibility: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: 100%;
+  margin: 0;
+}
+
+button,
+input {
+  line-height: normal;
+}
+
+button,
+select {
+  text-transform: none;
+}
+
+textarea {
+  overflow: auto;
+  vertical-align: top;
+}
+
+body,
+html {
+  width: 100%;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  margin: 0;
+}
+
+html {
+  font-family: Roboto, Arial, sans-serif, system-ui;
+  line-height: 1.3;
+  position: relative;
+  min-height: 100%;
+  height: auto !important;
+  overflow-y: scroll;
+}
+
+body {
+  height: 100%;
+  z-index: 100;
+  background: #fff;
+  color: #5d686e;
+}
+
+a,
+body,
+input,
+select {
+  font-size: 1em;
+}
+
+h1 {
+  font-size: 1.2em;
+}
+
+button {
+  cursor: pointer;
+}
+
+svg {
+  width: 100%;
+  height: 100%;
+}
+
+.limit-center {
+  max-width: 45.5em;
+}
+
+h1 {
+  margin: 1em 0;
+  padding: 0 0 1em;
+  border-bottom: 1px solid #c6c6c6;
+  font-size: 1.4em;
+  font-weight: 400;
+}
+
+/* obilet's bundles do this on load: the mobile CSS is em-based off the root
+ * font size, which tracks the viewport (22 columns, clamped 13–16px). */
+#mirror-campaign-banner {
+  position: relative;
+  margin: 1em 0.5em 0;
+}

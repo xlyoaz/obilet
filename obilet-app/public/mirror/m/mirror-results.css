@@ -1,0 +1,277 @@
+/*
+ * Mobile journey list (`/m/seferler`).
+ *
+ * The body class and every selector below are the ones obilet's own mobile
+ * stylesheet (`/mirror/site-mobile.css`, byte-identical to `/Mobile/dist/site.css`)
+ * already styles, so the list, cards, filters sheet and seat plan come from the
+ * shipped CSS. This file only fills the gaps the ZIP markup left behind: the
+ * parts of the sprite and the SPA plumbing obilet's bundle used to provide.
+ */
+
+html, body { overflow-x: hidden; }
+
+/* obilet renders the whole page off-screen until the JS ready class lands. */
+html:not(.js) body.journey-index #main { visibility: hidden; }
+
+body.journey-index #main #list { visibility: visible; }
+
+/* Header filter button, matching obilet's `button.action.toggle`. */
+body.journey-index #header .action.toggle {
+  float: right;
+  padding: 8px;
+  height: 42px;
+  color: #fff;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.85em;
+  line-height: 1;
+}
+body.journey-index #header .action.toggle svg { width: 1.15em; height: 1.15em; fill: #fff; }
+
+/* The mobile list is a plain block: cards are `<li class="container item journey">`. */
+body.journey-index #main #list { list-style: none; margin: 0; padding: 0; }
+body.journey-index #main #list > .journey { background: #fff; margin: 0 0 0.5em; }
+body.journey-index #main #list > .journey .main { padding: 0.75em; }
+body.journey-index #main #list > .journey .main .row { display: flex; align-items: center; }
+body.journey-index #main #list > .journey .main .row .col { flex: 1 1 0; min-width: 0; }
+body.journey-index #main #list > .journey .main .row .col.left { flex: 0 0 4.5em; }
+body.journey-index #main #list > .journey .main .row .col.right { flex: 0 0 auto; text-align: right; }
+body.journey-index #main #list > .journey .main .row .col.center { text-align: center; }
+
+body.journey-index #main #list > .journey .main .partner img { max-height: 2.4em; max-width: 100%; object-fit: contain; }
+body.journey-index #main #list > .journey .main .row.top .departure { font-size: 1.4em; font-weight: 500; }
+body.journey-index #main #list > .journey .main .row.top .departure svg.moon { width: 1em; height: 1em; vertical-align: -0.1em; fill: #4577a5; }
+body.journey-index #main #list > .journey .main .row.top .price { font-size: 1.35em; font-weight: 500; color: #1f9b78; white-space: nowrap; }
+body.journey-index #main #list > .journey .main .row.top .price .amount { font-size: 0.9em; font-weight: 500; }
+body.journey-index #main #list > .journey .main .row.top .price sup {
+  font-size: 0.62em;
+  font-weight: 400;
+  top: -0.35em;
+  position: relative;
+  margin-left: 0.02em;
+}
+body.journey-index #main #list > .journey .main .row.top .price .old-price {
+  display: block;
+  font-size: 0.55em;
+  font-weight: 400;
+  color: #9d9d9c;
+  text-decoration: line-through;
+}
+
+body.journey-index #main #list > .journey .main .row.middle { margin-top: 0.15em; font-size: 0.8em; color: #5d686e; }
+body.journey-index #main #list > .journey .main .row.middle .type { display: flex; align-items: center; gap: 0.3em; }
+body.journey-index #main #list > .journey .main .row.middle .type svg { width: 1.15em; height: 1.15em; fill: #9d9d9c; }
+body.journey-index #main #list > .journey .main .row.middle .duration { display: flex; align-items: center; justify-content: center; gap: 0.3em; }
+body.journey-index #main #list > .journey .main .row.middle .duration svg { width: 1.1em; height: 1.1em; fill: #9d9d9c; }
+body.journey-index #main #list > .journey .main .row.middle .status { text-align: right; font-weight: 500; }
+body.journey-index #main #list > .journey .main .row.middle .status .limited { color: #d23b38; }
+body.journey-index #main #list > .journey .main .row.middle .status .full { color: #9d9d9c; }
+
+body.journey-index #main #list > .journey .main .row.bottom { font-size: 0.8em; margin-top: 0.35em; color: #5d686e; }
+body.journey-index #main #list > .journey .main .row.bottom .route.icon svg { width: 0.9em; height: 0.9em; fill: #b5bbbe; }
+body.journey-index #main #list > .journey .main .row.bottom .route.center { flex: 0 0 2em; text-align: center; }
+
+body.journey-index #main #list > .journey .main .row.featured { display: flex; align-items: center; gap: 0.5em; margin-top: 0.5em; }
+body.journey-index #main #list > .journey .main .row.featured .features { display: flex; flex-wrap: wrap; gap: 0.3em; flex: 1; margin: 0; padding: 0; list-style: none; }
+body.journey-index #main #list > .journey .main .row.featured .features li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  background: #eef6f2;
+  color: #1f9b78;
+  border-radius: 0.25em;
+  padding: 0.18em 0.4em;
+  font-size: 0.95em;
+}
+body.journey-index #main #list > .journey .main .row.featured .features li img { height: 1em; }
+body.journey-index #main #list > .journey .main .row.featured .features li svg { width: 1em; height: 1em; fill: currentColor; }
+body.journey-index #main #list > .journey .main .row.featured .button { display: none; color: #4577a5; font-weight: 500; white-space: nowrap; }
+body.journey-index #main #list > .journey .main .row.featured .button.open { display: inline-flex; align-items: center; gap: 0.2em; }
+body.journey-index #main #list > .journey.open .main .row.featured .button.open { display: none; }
+body.journey-index #main #list > .journey.open .main .row.featured .button.close { display: inline-flex; align-items: center; gap: 0.2em; }
+
+body.journey-index #main #list > .journey.full .main .row.top { opacity: 0.65; }
+body.journey-index #main #list > .journey.full .main .row.middle .status { display: block; }
+
+/* Details / seat plan drawer inside the card. */
+body.journey-index #main #list > .journey .details-container { display: none; background: #fafafb; border-top: 1px solid #e4e4e4; }
+body.journey-index #main #list > .journey.open .details-container { display: block; }
+body.journey-index #main #list > .journey.journey-domestic .details-container { font-size: 0.9em; }
+body.journey-index #main #list > .journey .details-container .layout { position: relative; margin: 0.75em 0; }
+body.journey-index #main #list > .journey .details-container .layout .wrapper {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 0.75em;
+}
+body.journey-index #main #list > .journey .details-container .layout .wrapper .deck { position: relative; margin: 0 auto; }
+body.journey-index #main #list > .journey .details-container .layout .wrapper a.seat {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #c6c6c6;
+  background: #fff;
+  border-radius: 0.22em;
+  font-size: 0.62em;
+  color: #5d686e;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.journey-index #main #list > .journey .details-container .layout .wrapper a.seat.single { border-radius: 0.22em 1em 1em 0.22em; }
+body.journey-index #main #list > .journey .details-container .layout .wrapper a.seat.male { background: #c7e2fb; border-color: #50a4f3; }
+body.journey-index #main #list > .journey .details-container .layout .wrapper a.seat.female { background: #ead8de; border-color: #bd8598; }
+body.journey-index #main #list > .journey .details-container .layout .wrapper a.seat.unavailable { background: #e4e4e4; border-color: #c6c6c6; cursor: default; }
+body.journey-index #main #list > .journey .details-container .layout .wrapper a.seat.selected { background: #acdcc2; border-color: #52b680; color: #0e4636; }
+body.journey-index #main #list > .journey .details-container .layout .wrapper a.seat.chosen { outline: 2px solid #1f9b78; }
+
+body.journey-index #main #list > .journey .details-container .legend { display: flex; gap: 1em; justify-content: center; padding: 0 0.75em; font-size: 0.8em; color: #5d686e; }
+body.journey-index #main #list > .journey .details-container .legend span { display: inline-flex; align-items: center; gap: 0.3em; }
+body.journey-index #main #list > .journey .details-container .legend i { width: 0.85em; height: 0.85em; border-radius: 0.15em; border: 1px solid #c6c6c6; }
+body.journey-index #main #list > .journey .details-container .legend i.male { background: #c7e2fb; border-color: #50a4f3; }
+body.journey-index #main #list > .journey .details-container .legend i.female { background: #ead8de; border-color: #bd8598; }
+body.journey-index #main #list > .journey .details-container .legend i.selected { background: #acdcc2; border-color: #52b680; }
+
+body.journey-index #main #list > .journey .details-container .selection { padding: 0 0.75em 0.85em; }
+body.journey-index #main #list > .journey .details-container .selection .selection-info { font-size: 0.8em; color: #5d686e; margin-bottom: 0.5em; }
+body.journey-index #main #list > .journey .details-container .selection .selected-seats { display: flex; gap: 0.4em; flex-wrap: wrap; margin-bottom: 0.6em; }
+body.journey-index #main #list > .journey .details-container .selection .selected-seats .chip {
+  width: 2em;
+  height: 2em;
+  border-radius: 0.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8em;
+  font-weight: 500;
+}
+body.journey-index #main #list > .journey .details-container .selection .selected-seats .chip.male { background: #c7e2fb; color: #1d5e93; }
+body.journey-index #main #list > .journey .details-container .selection .selected-seats .chip.female { background: #ead8de; color: #8b5165; }
+body.journey-index #main #list > .journey .details-container .selection .total { display: flex; justify-content: space-between; font-weight: 500; margin-bottom: 0.6em; }
+body.journey-index #main #list > .journey .details-container .selection .total .amt { color: #1f9b78; }
+
+body.journey-index #main #list > .journey .details-container .selection button.confirm {
+  width: 100%;
+  padding: 0.7em;
+  border-radius: 0.3em;
+  background: #1f9b78;
+  color: #fff;
+  font-weight: 500;
+  font-size: 1.05em;
+}
+body.journey-index #main #list > .journey .details-container .selection button.confirm[disabled] { background: #d8d8d8; color: #9d9d9c; }
+
+body.journey-index #main #list > .journey .details-container .seat-loading { text-align: center; padding: 2em 0; color: #9d9d9c; }
+body.journey-index #main #list > .journey .details-container .seat-loading svg { width: 2em; height: 2em; animation: spin 1s linear infinite; fill: #d23b38; }
+
+body.journey-index #main #list > .journey.open { box-shadow: 0 5px 12px rgba(60, 68, 72, 0.18); }
+
+/* Expanded seat header: the same identity block the desktop card shows, in em
+   units so it tracks the root font scale obilet's own viewport math sets. */
+body.journey-index #main #list > .journey .details-container .seat-head { padding: 0.85em 0.75em 0.6em; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-logo { margin-bottom: 0.6em; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-logo img { max-width: 5.5em; max-height: 2em; object-fit: contain; display: block; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0.3em; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-t b { display: block; font-size: 1.2em; font-weight: 700; color: #3c4448; line-height: 1.1; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-t span { display: block; font-size: 0.78em; color: #5d686e; margin-top: 0.2em; line-height: 1.25; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-t.r { text-align: right; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-mid { display: flex; align-items: center; gap: 0.3em; font-size: 0.75em; color: #5d686e; padding-top: 0.35em; white-space: nowrap; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-mid i { display: block; width: 0.9em; border-top: 1px solid #333; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-act { display: flex; align-items: center; justify-content: space-between; margin-top: 0.8em; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-ok { color: #0a8a1f; font-size: 0.8em; font-weight: 600; }
+body.journey-index #main #list > .journey .details-container .seat-head .sh-close { border: 1px solid #c9cfd3; background: #fff; border-radius: 0.4em; padding: 0.6em 0.9em; font-size: 0.85em; font-weight: 600; color: #555; }
+
+/* Sun / night notes, straight from obilet's card copy. */
+body.journey-index #main #list > .journey .details-container .seat-notes { padding: 0.6em 0.75em 0; }
+body.journey-index #main #list > .journey .details-container .seat-notes .ln { display: flex; align-items: center; gap: 0.4em; font-size: 0.78em; color: #5d686e; }
+body.journey-index #main #list > .journey .details-container .seat-notes .ln svg { width: 1.1em; height: 1.1em; flex: 0 0 auto; }
+
+/* Filters: reuse the obilet sheet look, but the state lives here. */
+#filter-modal.mirror-filter { position: fixed; inset: 0; z-index: 900; display: none; }
+#filter-modal.mirror-filter.show { display: block; }
+#filter-modal.mirror-filter .f-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
+#filter-modal.mirror-filter .f-sheet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 88%;
+  max-width: 24em;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -3px 0 12px rgba(0, 0, 0, 0.18);
+  transform: translateX(100%);
+  transition: transform 0.22s ease-out;
+}
+#filter-modal.mirror-filter.show .f-sheet { transform: translateX(0); }
+#filter-modal.mirror-filter .f-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8em 1em;
+  border-bottom: 1px solid #e4e4e4;
+  font-weight: 500;
+  font-size: 1.1em;
+}
+#filter-modal.mirror-filter .f-head button { background: transparent; color: #4577a5; font-size: 0.85em; }
+#filter-modal.mirror-filter .f-body { flex: 1; overflow-y: auto; padding: 0.4em 1em 1em; }
+#filter-modal.mirror-filter .f-group { border-bottom: 1px solid #ededed; padding: 0.7em 0; }
+#filter-modal.mirror-filter .f-group h4 { margin: 0 0 0.5em; font-size: 0.95em; font-weight: 500; color: #3c4448; }
+#filter-modal.mirror-filter .f-group label { display: flex; align-items: center; gap: 0.5em; padding: 0.35em 0; font-size: 0.9em; color: #5d686e; font-weight: 400; }
+#filter-modal.mirror-filter .f-group input[type='checkbox'] { width: 1.1em; height: 1.1em; accent-color: #1f9b78; }
+#filter-modal.mirror-filter .f-foot { padding: 0.8em 1em; border-top: 1px solid #e4e4e4; }
+
+/* Gender picker for the selected seat. */
+.gender-pop {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  gap: 0.6em;
+  background: #fff;
+  padding: 0.5em;
+  border-radius: 0.6em;
+  box-shadow: 0 5px 18px rgba(60, 68, 72, 0.3);
+}
+.gender-pop button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.5em 0.9em;
+  border: 1px solid #e4e4e4;
+  border-radius: 0.4em;
+  background: #fff;
+  font-size: 0.8em;
+  color: #3c4448;
+}
+.gender-pop button svg { width: 2.4em; height: 2.4em; }
+
+/* Generic toast, as in the rest of the mirror. */
+.mirror-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5em;
+  transform: translateX(-50%);
+  background: #3c4448;
+  color: #fff;
+  padding: 0.7em 1em;
+  border-radius: 0.4em;
+  font-size: 0.85em;
+  z-index: 1100;
+  max-width: 90%;
+  text-align: center;
+}
+
+/* Sort pill / support / back-to-top are obilet's own `.util-toggle` widgets. */
+body.journey-index #main #sorting-toggle { z-index: 500; }
+body.journey-index #main #sorting-toggle:not([data-sorting='departure']) strong.departure { display: none; }
+body.journey-index #main #sorting-toggle[data-sorting='departure'] strong.price { display: none; }
+
+/* Empty state. */
+body.journey-index #main #list .no-journey { background: #fff; padding: 2em 1em; text-align: center; color: #5d686e; }
+body.journey-index #main #list .no-journey p { margin: 0 0 1em; }

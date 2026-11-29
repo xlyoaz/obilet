@@ -240,6 +240,12 @@
       if (!o || !d || o.id === d.id) return;
       pushRecent('origin', o);
       pushRecent('destination', d);
+      // mobile uses obilet's own path shape: /seferler/<o>-<d>/<date>
+      if (isMobile) {
+        window.location.href = '/seferler/' + encodeURIComponent(o.id) + '-' + encodeURIComponent(d.id) +
+          '/' + departureIso();
+        return;
+      }
       var params = 'o=' + encodeURIComponent(o.id) + '&d=' + encodeURIComponent(d.id) +
         '&on=' + encodeURIComponent(o.name) + '&dn=' + encodeURIComponent(d.name) +
         '&date=' + departureIso();
