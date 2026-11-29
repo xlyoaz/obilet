@@ -12,7 +12,7 @@ legacy/       reference only     — Express + Redis + Next.js workspace, not de
 
 ```bash
 cd obilet-app
-cp .env.example .env      # fill DATABASE_URL + the three secrets
+# cp .env.example .env      # fill DATABASE_URL + the three secrets
 npm install
 npm run db:push && npm run db:seed
 npm run dev               # http://localhost:3000
