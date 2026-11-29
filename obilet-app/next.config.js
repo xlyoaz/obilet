@@ -20,7 +20,6 @@ const nextConfig = {
       'sayfa.js',
       'sayfa.css',
       'sayfa-data.js',
-      'demo-banner.js',
       'mirror-city.js',
       'mirror-links.js',
       'mirror-location.js',
@@ -61,7 +60,7 @@ const nextConfig = {
       },
       // Same policy for the root-level aliases created above.
       {
-        source: '/:file(sefer|sayfa|sayfa-data|demo-banner|mirror-city|mirror-links|mirror-location|mirror-api-bridge|mirror-home-bootstrap|mirror-search-prime|mirror-slogan-init|mirror-page|mirror-responsive|site|site-mobile).:ext(css|js)',
+        source: '/:file(sefer|sayfa|sayfa-data|mirror-city|mirror-links|mirror-location|mirror-api-bridge|mirror-home-bootstrap|mirror-search-prime|mirror-slogan-init|mirror-page|mirror-responsive|site|site-mobile).:ext(css|js)',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
       },
     ];

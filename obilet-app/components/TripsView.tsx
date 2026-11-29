@@ -147,11 +147,7 @@ export function TripsView({ initialOrigin, initialDestination, initialDate }: {
             {SORT_LABELS[mode]}
           </button>
         ))}
-        <span className="ob-chip" aria-hidden="true" style={{ opacity: 0.7 }}>
-          {source === 'live' ? 'Canlı' : 'Demo'}
-        </span>
       </div>
-
       <main className="ob-list">
         {loading && <TripSkeletons />}
 
@@ -185,9 +181,7 @@ export function TripsView({ initialOrigin, initialDestination, initialDate }: {
           ))}
 
         <p style={{ fontSize: 11.5, color: 'var(--ob-muted)', padding: '14px 6px 0', lineHeight: 1.6 }}>
-          Fiyatlar kişi başıdır ve seçilen koltuk sayısına göre güncellenir. {source === 'live'
-            ? 'Seferler obilet canlı verisinden alınmıştır.'
-            : 'Seferler demo veri kümesinden gelmektedir.'}
+          Fiyatlar kişi başıdır ve seçilen koltuk sayısına göre güncellenir.
         </p>
       </main>
       <ToastHost />
