@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   let db = false;
   let counts = { cities: 0, operators: 0, trips: 0 };
+  let error: string | null = null;
   try {
     const [cities, operators, trips] = await Promise.all([
       prisma.city.count(),
@@ -17,8 +18,11 @@ export async function GET() {
     ]);
     db = true;
     counts = { cities, operators, trips };
-  } catch {
+  } catch (err) {
     db = false;
+    // Surfaced so a broken deployment (bad URL, suspended branch, missing
+    // client) is diagnosable from the probe instead of a bare `db:false`.
+    error = (err as Error).message.split('\n').slice(0, 3).join(' | ').slice(0, 400);
   }
   return json({
     ok: db,
@@ -26,6 +30,8 @@ export async function GET() {
     runtime: 'vercel',
     db,
     counts,
+    error,
+    hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
     telegram: telegramEnabled(),
     now: new Date().toISOString(),
   });
