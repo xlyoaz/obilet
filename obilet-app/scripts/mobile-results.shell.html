@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="tr-TR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1,viewport-fit=cover" />
+<title>Otobüs Seferleri - obilet.com</title>
+<meta name="theme-color" content="#d23b38" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="shortcut icon" href="/mirror/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<script>
+  !function (h) {
+    var l = 0;
+    function f() {
+      var s = window.innerWidth / 22;
+      s = (s > 16 ? 16 : s < 13 ? 13 : s) | 0;
+      if (s !== l) { l = s; h.style.fontSize = s + 'px'; }
+    }
+    f();
+    window.addEventListener('resize', f);
+  }(document.documentElement);
+</script>
+<link rel="stylesheet" href="/mirror/m/mobile-base.css?v=1" />
+<link rel="stylesheet" href="/mirror/site-mobile.css?v=20261117" />
+<link rel="stylesheet" href="/mirror/m/mirror-results.css?v=2" />
+</head>
+<body class="journey-index  obilet">
+
+<!--HEADER-->
+
+<main id="main">
+  <input id="correlationId" type="hidden" value="" />
+
+  <div class="limit-center">
+    <div id="search">
+      <div id="location">
+        <div class="origin">
+          <label for="origin-input"><svg><use link:href="#pin-symbol" xlink:href="#pin-symbol"></use></svg> Kalkış Noktası </label>
+          <input id="origin-input" autocomplete="off" type="search" data-placeholder="İl veya ilçe adı yazın" />
+        </div>
+        <button id="swap" type="button" aria-label="Kalkış ve Varış Noktalarını Değiştir">
+          <svg><use link:href="#swap-horizontal-circle-symbol" xlink:href="#swap-horizontal-circle-symbol"></use></svg>
+        </button>
+        <div class="destination">
+          <label for="destination-input"><svg><use link:href="#pin-symbol" xlink:href="#pin-symbol"></use></svg> Varış Noktası </label>
+          <input id="destination-input" autocomplete="off" type="search" data-placeholder="İl veya ilçe adı yazın" />
+        </div>
+      </div>
+
+      <div id="departure" class="date">
+        <button type="button" class="prev" data-testid="prev-day">Önceki Gün</button>
+        <div>
+          <input id="departure-input" readonly />
+        </div>
+        <button type="button" class="next" data-testid="next-day">Sonraki Gün</button>
+      </div>
+    </div>
+  </div>
+
+  <ul id="list" class="list limit-center full-journey-warnings"></ul>
+
+  <div class="list-info limit-center">* Süreler firmalar tarafından iletilir ve tahminidir. Operasyonel sebeplerden dolayı değişiklik gösterebilir. obilet.com sorumluluk kabul etmemektedir.</div>
+  <div id="sorted-journeys-info" class="limit-center"></div>
+
+  <div id="sorting-toggle" class="util-toggle" data-sorting="departure" data-testid="sorting-toggle">
+    <div>
+      <strong class="departure">Kalkış Saatine Göre</strong>
+      <strong class="price">Fiyata Göre</strong>
+    </div>
+    <button type="button" aria-label="Sırala"><svg><use link:href="#sort-symbol" xlink:href="#sort-symbol"></use></svg></button>
+  </div>
+
+  <div id="filter-modal" class="mirror-filter" data-testid="filter-sheet">
+    <div class="f-overlay" data-testid="filter-overlay"></div>
+    <div class="f-sheet" role="dialog" aria-label="Filtreler">
+      <div class="f-head">
+        <span>Filtreler</span>
+        <button type="button" id="close-filters" data-testid="filter-close">
+          <svg><use link:href="#check-symbol" xlink:href="#check-symbol"></use></svg> Uygula
+        </button>
+      </div>
+      <div class="f-body" id="filter-body"></div>
+      <div class="f-foot">
+        <button type="button" id="reset-filters" data-testid="filter-reset">
+          <svg><use link:href="#clear-symbol" xlink:href="#clear-symbol"></use></svg> Temizle
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script id="location-template" type="text/template">
+    <ul>
+      {{~it :b}}
+      <li class="item" data-value="{{=b.value}}">
+        {{~b.text.split("-") :text :index}}
+        {{?index == 0}}
+        <span class="location">{{=text}}&nbsp;&nbsp;&nbsp;</span>
+        {{??}}
+        <span class="cityAndCountry">{{=text}}</span>
+        {{?}}
+        {{~}}
+      </li>
+      {{~}}
+    </ul>
+  </script>
+
+<!--JOURNEY-TEMPLATE-->
+<!--JOURNEY-FOREIGN-TEMPLATE-->
+
+</main>
+
+<!--SPRITE-->
+
+<script src="/mirror/mirror-city.js?v=1"></script>
+<script src="/mirror/m/seferler.js?v=2"></script>
+<script src="/mirror/mirror-links.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr-TR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>obilet - Otobüs Seferleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/sefer.css?v=11" />
+</head>
+<body>
+<div id="app">
+  <header id="ob-header">
+    <div class="hdr-inner">
+      <a class="logo" href="/" aria-label="obilet">obilet</a>
+      <div class="hdr-right">
+        <button id="filterBtn" class="hdr-btn" data-testid="filter-button">
+          <svg width="20" height="16" viewBox="0 0 20 16" fill="none"><circle cx="6" cy="3.5" r="2.4" stroke="#fff" stroke-width="1.6"/><line x1="8.4" y1="3.5" x2="20" y2="3.5" stroke="#fff" stroke-width="1.6"/><line x1="0" y1="3.5" x2="3.6" y2="3.5" stroke="#fff" stroke-width="1.6"/><circle cx="13" cy="12.5" r="2.4" stroke="#fff" stroke-width="1.6"/><line x1="0" y1="12.5" x2="10.6" y2="12.5" stroke="#fff" stroke-width="1.6"/><line x1="15.4" y1="12.5" x2="20" y2="12.5" stroke="#fff" stroke-width="1.6"/></svg>
+          Filtre
+        </button>
+        <button class="hdr-btn hdr-menu" aria-label="Menü"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="routeBar" class="route-bar hidden">
+    <div class="route-bar-inner">
+      <div class="route-text" id="routeText" data-testid="route-edit-trigger" role="button" tabindex="0"><span id="rbOrigin" data-testid="route-origin">—</span><span class="swap-ic">⇄</span><span id="rbDest" data-testid="route-destination">—</span></div>
+      <div class="route-date-row"><button id="prevDayBtn" class="prev-day" data-testid="prev-day-button">Önceki Gün</button><span id="rbDate" class="route-date" data-testid="route-date">—</span><button id="nextDayBtn" class="next-day" data-testid="next-day-button">Sonraki Gün</button></div>
+    </div>
+  </div>
+
+  <main id="screen"></main>
+
+  <button id="sortPill" class="sort-pill hidden" data-testid="sort-pill"><span id="sortLabel">Fiyata Göre</span><span class="sq">⇅</span></button>
+  <button id="toTop" class="to-top hidden" aria-label="Yukarı">⌃</button>
+
+  <div id="filterDrawer"></div>
+  <div id="routeEdit"></div>
+</div>
+
+<script src="/mirror-city.js?v=1"></script>
+<script src="/sefer.js?v=18"></script>
+<script src="/demo-banner.js?v=1"></script>
+<script src="/mirror-links.js?v=2"></script>
+</body>
+</html>

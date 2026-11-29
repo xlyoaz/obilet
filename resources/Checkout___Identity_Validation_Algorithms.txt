@@ -1,0 +1,200 @@
+================================================================================
+COMPLETE CHECKOUT & IDENTITY VALIDATION SUITE
+(Luhn Algorithm, Amex/Standard CVV2, SKT Expiry, T.C. Kimlik, TR Phone, Email)
+================================================================================
+
+// 1. Detect Card Type (Specifically checking for American Express)
+function getCardType(cardNumber) {
+  const cleaned = String(cardNumber).replace(/\D/g, '');
+  // Amex cards start with 34 or 37 and are 15 digits long
+  if (/^3[47]/.test(cleaned)) {
+    return 'AMEX';
+  }
+  if (/^4/.test(cleaned)) return 'VISA';
+  if (/^(5[1-5]|2(2(2[1-9]|[3-9]\d)|[3-6]\d\d|7([01]\d|20)))/.test(cleaned)) return 'MASTERCARD';
+  if (/^9792/.test(cleaned)) return 'TROY';
+  return 'OTHER';
+}
+
+// 2. Credit Card Number Validation (Luhn Algorithm + Length Check)
+function validateCardNumber(cardNumber) {
+  const cleaned = String(cardNumber).replace(/\D/g, '');
+  const cardType = getCardType(cleaned);
+
+  // Length check: Amex is 15 digits; standard Visa/Mastercard/Troy are typically 16 (range 13-19)
+  if (cardType === 'AMEX' && cleaned.length !== 15) {
+    return false;
+  }
+  if (cardType !== 'AMEX' && (cleaned.length < 13 || cleaned.length > 19)) {
+    return false;
+  }
+
+  // Luhn Algorithm
+  let sum = 0;
+  let shouldDouble = false;
+
+  for (let i = cleaned.length - 1; i >= 0; i--) {
+    let digit = parseInt(cleaned.charAt(i), 10);
+
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) {
+        digit -= 9;
+      }
+    }
+
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+
+  return sum > 0 && sum % 10 === 0;
+}
+
+// 3. CVV2 / CVC Validation (4 digits for Amex, 3 digits for all others)
+function validateCVV(cvv, cardNumber) {
+  const cleanedCVV = String(cvv).trim();
+  if (!/^\d+$/.test(cleanedCVV)) return false;
+
+  const cardType = getCardType(cardNumber);
+  if (cardType === 'AMEX') {
+    return cleanedCVV.length === 4;
+  }
+  return cleanedCVV.length === 3;
+}
+
+// 4. SKT / Expiry Date Validation (Supports "MM/YY" or "MM/YYYY")
+function validateExpiryDate(skt) {
+  const cleaned = String(skt).trim();
+  const match = cleaned.match(/^(0[1-9]|1[0-2])\s*\/\s*(\d{2}|\d{4})$/);
+
+  if (!match) return false;
+
+  const expMonth = parseInt(match[1], 10);
+  let expYear = parseInt(match[2], 10);
+
+  // Normalize 2-digit year (e.g., 28 -> 2028)
+  if (expYear < 100) {
+    const currentCentury = Math.floor(new Date().getFullYear() / 100) * 100;
+    expYear += currentCentury;
+  }
+
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1; // JS months are 0-11
+  const currentYear = now.getFullYear();
+
+  // Check if expired
+  if (expYear < currentYear) return false;
+  if (expYear === currentYear && expMonth < currentMonth) return false;
+
+  // Optional sanity check: reject dates more than 20 years in the future
+  if (expYear > currentYear + 20) return false;
+
+  return true;
+}
+
+// 5. T.C. Kimlik Numarasi Validation (Official 11-Digit Checksum Algorithm)
+function validateTCKN(tckn) {
+  const cleaned = String(tckn).trim();
+
+  // Must be 11 digits and cannot start with 0
+  if (!/^[1-9]\d{10}$/.test(cleaned)) {
+    return false;
+  }
+
+  const digits = cleaned.split('').map(Number);
+
+  // Sum of 1st, 3rd, 5th, 7th, 9th digits
+  const oddSum = digits[0] + digits[2] + digits[4] + digits[6] + digits[8];
+  // Sum of 2nd, 4th, 6th, 8th digits
+  const evenSum = digits[1] + digits[3] + digits[5] + digits[7];
+
+  // 10th digit check: ((oddSum * 7) - evenSum) mod 10 (handling negative modulo safely)
+  const tenthDigitCheck = (((oddSum * 7) - evenSum) % 10 + 10) % 10;
+  if (tenthDigitCheck !== digits[9]) {
+    return false;
+  }
+
+  // 11th digit check: Sum of first 10 digits mod 10
+  const firstTenSum = digits.slice(0, 10).reduce((acc, curr) => acc + curr, 0);
+  if (firstTenSum % 10 !== digits[10]) {
+    return false;
+  }
+
+  return true;
+}
+
+// 6. Turkish Mobile Phone Number Validation
+// Accepts: +905XXXXXXXXX, 905XXXXXXXXX, 05XXXXXXXXX, or 5XXXXXXXXX (with or without spaces/dashes)
+function validateTurkishPhone(phone) {
+  const cleaned = String(phone).replace(/[\s\-()]/g, '');
+  const trPhoneRegex = /^(?:\+90|90|0)?(5\d{9})$/;
+  return trPhoneRegex.test(cleaned);
+}
+
+// 7. Email Validation
+function validateEmail(email) {
+  const cleaned = String(email).trim();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  return emailRegex.test(cleaned);
+}
+
+// ================================================================================
+// MASTER FORM VALIDATOR FUNCTION
+// ================================================================================
+function validateCheckoutForm(formData) {
+  const errors = {};
+
+  if (!validateCardNumber(formData.cardNumber)) {
+    errors.cardNumber = 'Invalid card number (failed Luhn or length check).';
+  }
+
+  if (!validateExpiryDate(formData.expiryDate)) {
+    errors.expiryDate = 'Invalid or expired SKT (use MM/YY format).';
+  }
+
+  if (!validateCVV(formData.cvv, formData.cardNumber)) {
+    const isAmex = getCardType(formData.cardNumber) === 'AMEX';
+    errors.cvv = isAmex
+      ? 'American Express CVV must be 4 digits.'
+      : 'CVV2 must be 3 digits.';
+  }
+
+  if (!validateTCKN(formData.tckn)) {
+    errors.tckn = 'Invalid T.C. Identity Number.';
+  }
+
+  if (!validateTurkishPhone(formData.phone)) {
+    errors.phone = 'Invalid Turkish mobile phone number.';
+  }
+
+  if (!validateEmail(formData.email)) {
+    errors.email = 'Invalid email address.';
+  }
+
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors
+  };
+}
+
+// ================================================================================
+// USAGE EXAMPLE
+// ================================================================================
+/*
+const sampleSubmission = {
+  cardNumber: '4543 6000 0000 0004',
+  expiryDate: '08/29',
+  cvv: '123',
+  tckn: '10000000146',
+  phone: '+90 532 123 45 67',
+  email: 'customer@example.com'
+};
+
+const result = validateCheckoutForm(sampleSubmission);
+
+if (!result.isValid) {
+  console.log('Validation failed:', result.errors);
+} else {
+  console.log('All fields are valid!');
+}
+*/

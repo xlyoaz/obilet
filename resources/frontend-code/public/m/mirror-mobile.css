@@ -1,0 +1,19 @@
+html, body { overflow-x: hidden; }
+body.home-bus #rest, #rest, #footer { visibility: visible !important; opacity: 1 !important; }
+
+#search .departure .input-group #departure-input { cursor: pointer; caret-color: transparent; }
+
+#mirror-campaign-banner { position: relative; margin: 1em 0.5em 0; }
+#mirror-campaign-banner img { display: block; width: 100%; height: auto; }
+#mirror-campaign-banner .mcb-close {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}

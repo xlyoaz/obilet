@@ -1,0 +1,643 @@
+================================================================================
+LIVE USER SESSION STREAMING & FULL REPLAY — COMPLETE AI INTEGRATION PACK
+================================================================================
+Stack: @rrweb/record (Client) + Node.js/Express/ws (Backend) + @rrweb/replay & rrweb-player (Admin Panel)
+
+================================================================================
+INSTRUCTIONS FOR YOUR AI CODING ASSISTANT
+================================================================================
+Paste this entire file into your AI coding assistant (Cursor, Windsurf, Copilot, Claude Code, etc.) with the following instructions:
+
+"Read this integration specification and wire all three modules into our codebase:
+1. Install the required npm packages in the appropriate workspaces (`@rrweb/record` on the client, `ws` and `express` on the backend, `@rrweb/replay` and `rrweb-player` in the admin panel).
+2. Integrate Module 1 (`sessionRecorder.js`) into our authenticated client lifecycle: call `startSessionTracker(...)` immediately after login/session hydration, and call `stopSessionTracker()` on logout.
+3. Integrate Module 2 (`sessionServer.js`) onto our existing Node.js HTTP server (`attachSessionServer`), replacing the stubbed `verifyUserToken` and `verifyAdminToken` functions with our real user and admin authentication logic.
+4. Optional/Recommended: Replace the in-memory `sessions` Map in `sessionServer.js` with persistent storage (PostgreSQL/MongoDB/Redis, optionally compressed with gzip or `@rrweb/packer`) so recorded sessions persist across server restarts.
+5. Integrate Module 3 (`AdminSessionMonitor.jsx`) into a protected route in our Admin Panel, passing `apiBaseUrl`, `wsUrl`, and `adminToken`.
+6. Audit sensitive UI components (payment forms, API keys, SSNs, tokens) and add `data-private` (blocks element completely) or `data-mask` (masks text with asterisks). Ensure session recording is disclosed in our Privacy Policy / Terms."
+
+================================================================================
+STEP 0: NPM DEPENDENCIES
+================================================================================
+# 1. Main Website (Frontend Client)
+npm install @rrweb/record
+
+# 2. Backend Server (Node.js / Express)
+npm install ws express
+
+# 3. Admin Panel (Frontend)
+npm install @rrweb/replay rrweb-player
+
+================================================================================
+MODULE 1: CLIENT-SIDE TRACKER (src/lib/sessionRecorder.js)
+================================================================================
+// Call `startSessionTracker` right after a user logs in (or when an authenticated
+// session mounts). Keeps `sessionId` in `sessionStorage` so page reloads or
+// multi-page navigations stay stitched into one continuous replay timeline.
+
+import { record } from '@rrweb/record';
+
+let stopRecordingFn = null;
+let socket = null;
+let flushTimer = null;
+
+export function startSessionTracker({
+  wsUrl,                 // e.g., "wss://yourdomain.com/ws/session"
+  authToken,             // User JWT or session token
+  user,                  // { id: "123", name: "Jane Doe", email: "jane@example.com" }
+  maskAllInputs = false, // Set true to mask EVERY input field as asterisks
+}) {
+  if (typeof window === 'undefined' || stopRecordingFn) return;
+
+  let sessionId = sessionStorage.getItem('rr_session_id');
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    sessionStorage.setItem('rr_session_id', sessionId);
+  }
+
+  const eventBuffer = [];
+
+  const flushEvents = () => {
+    if (eventBuffer.length === 0) return;
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      const batch = eventBuffer.splice(0, eventBuffer.length);
+      socket.send(JSON.stringify({ type: 'EVENTS', events: batch }));
+    }
+  };
+
+  const connectWebSocket = () => {
+    const params = new URLSearchParams({
+      role: 'user',
+      sessionId,
+      token: authToken,
+      userId: String(user.id),
+      userName: user.name || user.email || 'User',
+    });
+
+    socket = new WebSocket(`${wsUrl}?${params.toString()}`);
+
+    socket.onopen = () => {
+      // Flush initial FullSnapshot captured while socket was connecting
+      flushEvents();
+    };
+
+    socket.onmessage = (msg) => {
+      try {
+        const data = JSON.parse(msg.data);
+        // Triggered when an admin clicks "Watch Live" mid-session
+        if (data.type === 'REQUEST_SNAPSHOT') {
+          record.takeFullSnapshot(true);
+          flushEvents();
+        }
+      } catch {
+        // Ignore malformed messages
+      }
+    };
+
+    socket.onclose = () => {
+      if (stopRecordingFn) {
+        setTimeout(connectWebSocket, 3000);
+      }
+    };
+  };
+
+  // Start capturing DOM snapshots & incremental mutations/interactions
+  stopRecordingFn = record({
+    emit(event) {
+      eventBuffer.push(event);
+      // Flush FullSnapshot (type 2) and Meta (type 4) immediately for fast live load
+      if (event.type === 2 || event.type === 4) {
+        flushEvents();
+      }
+    },
+    checkoutEveryNms: 60_000, // Re-baseline DOM snapshot every 60s
+    maskAllInputs,
+    maskInputOptions: {
+      password: true, // Always mask password inputs
+    },
+    blockSelector: '[data-private]', // Replaces element with a blank placeholder box
+    maskTextSelector: '[data-mask]', // Masks text content with asterisks
+  });
+
+  connectWebSocket();
+
+  // Micro-batch incremental events every 150ms for smooth live streaming
+  flushTimer = setInterval(flushEvents, 150);
+
+  // Track SPA URL changes
+  const notifyUrlChange = () => {
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: 'URL_CHANGE', url: window.location.href }));
+    }
+  };
+  window.addEventListener('popstate', notifyUrlChange);
+  window.addEventListener('pagehide', flushEvents);
+
+  return () => stopSessionTracker();
+}
+
+export function stopSessionTracker() {
+  if (stopRecordingFn) {
+    stopRecordingFn();
+    stopRecordingFn = null;
+  }
+  if (flushTimer) {
+    clearInterval(flushTimer);
+    flushTimer = null;
+  }
+  if (socket) {
+    socket.close();
+    socket = null;
+  }
+  sessionStorage.removeItem('rr_session_id');
+}
+
+================================================================================
+MODULE 2: BACKEND RELAY & REPLAY SERVER (server/sessionServer.js)
+================================================================================
+// Attach to your existing Express + HTTP server:
+//   import http from 'http';
+//   import express from 'express';
+//   import { attachSessionServer } from './server/sessionServer.js';
+//
+//   const app = express();
+//   const server = http.createServer(app);
+//   attachSessionServer(server, app, { verifyUserToken, verifyAdminToken });
+//   server.listen(3000);
+
+import { WebSocketServer, WebSocket } from 'ws';
+
+export function attachSessionServer(httpServer, app, { verifyUserToken, verifyAdminToken }) {
+  const wss = new WebSocketServer({ noServer: true });
+
+  // In-memory store (swap with Redis / PostgreSQL / S3 for persistent archival)
+  const sessions = new Map();     // sessionId -> SessionRecord
+  const userSockets = new Map();  // sessionId -> WebSocket
+  const adminSockets = new Set(); // Connected admins receiving live presence updates
+  const liveWatchers = new Map(); // sessionId -> Set<WebSocket>
+
+  const getPublicSessionSummary = (s) => ({
+    sessionId: s.sessionId,
+    userId: s.userId,
+    userName: s.userName,
+    currentUrl: s.currentUrl,
+    startedAt: s.startedAt,
+    lastActivityAt: s.lastActivityAt,
+    isOnline: s.isOnline,
+    eventCount: s.events.length,
+  });
+
+  const broadcastSessionUpdate = (session) => {
+    const payload = JSON.stringify({
+      type: 'SESSION_UPDATED',
+      session: getPublicSessionSummary(session),
+    });
+    for (const adminWs of adminSockets) {
+      if (adminWs.readyState === WebSocket.OPEN) {
+        adminWs.send(payload);
+      }
+    }
+  };
+
+  // --- REST API Endpoints for Admin Panel ---
+
+  // 1. List all active & recorded user sessions
+  app.get('/api/admin/sessions', async (req, res) => {
+    const admin = await verifyAdminToken(req);
+    if (!admin) return res.status(401).json({ error: 'Unauthorized' });
+
+    const list = Array.from(sessions.values())
+      .map(getPublicSessionSummary)
+      .sort((a, b) => Number(b.isOnline) - Number(a.isOnline) || b.lastActivityAt - a.lastActivityAt);
+
+    res.json({ sessions: list });
+  });
+
+  // 2. Fetch full recorded event history for Replay Mode
+  app.get('/api/admin/sessions/:sessionId/events', async (req, res) => {
+    const admin = await verifyAdminToken(req);
+    if (!admin) return res.status(401).json({ error: 'Unauthorized' });
+
+    const session = sessions.get(req.params.sessionId);
+    if (!session) return res.status(404).json({ error: 'Session not found' });
+
+    res.json({
+      session: getPublicSessionSummary(session),
+      events: session.events,
+    });
+  });
+
+  // --- WebSocket Upgrade Handling on /ws/session ---
+
+  httpServer.on('upgrade', async (req, socket, head) => {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    if (url.pathname !== '/ws/session') return;
+
+    const role = url.searchParams.get('role');
+    const token = url.searchParams.get('token');
+
+    try {
+      if (role === 'admin') {
+        const admin = await verifyAdminToken(req, token);
+        if (!admin) throw new Error('Unauthorized admin');
+        wss.handleUpgrade(req, socket, head, (ws) => handleAdminConnection(ws));
+      } else if (role === 'user') {
+        const verifiedUser = await verifyUserToken(req, token);
+        if (!verifiedUser) throw new Error('Unauthorized user');
+        const meta = {
+          sessionId: url.searchParams.get('sessionId'),
+          userId: verifiedUser.id || url.searchParams.get('userId'),
+          userName: verifiedUser.name || url.searchParams.get('userName') || 'User',
+        };
+        wss.handleUpgrade(req, socket, head, (ws) => handleUserConnection(ws, meta));
+      } else {
+        socket.destroy();
+      }
+    } catch {
+      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      socket.destroy();
+    }
+  });
+
+  // --- User Stream Handler ---
+
+  function handleUserConnection(ws, { sessionId, userId, userName }) {
+    if (!sessionId) return ws.close();
+
+    let session = sessions.get(sessionId);
+    if (!session) {
+      session = {
+        sessionId,
+        userId,
+        userName,
+        currentUrl: '',
+        startedAt: Date.now(),
+        lastActivityAt: Date.now(),
+        isOnline: true,
+        events: [],
+      };
+      sessions.set(sessionId, session);
+    } else {
+      session.isOnline = true;
+      session.lastActivityAt = Date.now();
+    }
+
+    userSockets.set(sessionId, ws);
+    broadcastSessionUpdate(session);
+
+    ws.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+
+        if (msg.type === 'EVENTS' && Array.isArray(msg.events)) {
+          session.lastActivityAt = Date.now();
+
+          for (const ev of msg.events) {
+            session.events.push(ev);
+            // Event type 4 is rrweb's Meta event containing { href, width, height }
+            if (ev.type === 4 && ev.data?.href) {
+              session.currentUrl = ev.data.href;
+            }
+          }
+
+          // Relay live events immediately to subscribed admins
+          const watchers = liveWatchers.get(sessionId);
+          if (watchers && watchers.size > 0) {
+            const payload = JSON.stringify({
+              type: 'LIVE_EVENTS',
+              sessionId,
+              events: msg.events,
+            });
+            for (const adminWs of watchers) {
+              if (adminWs.readyState === WebSocket.OPEN) {
+                adminWs.send(payload);
+              }
+            }
+          }
+        } else if (msg.type === 'URL_CHANGE' && msg.url) {
+          session.currentUrl = msg.url;
+          broadcastSessionUpdate(session);
+        }
+      } catch {
+        // Ignore invalid JSON frames
+      }
+    });
+
+    ws.on('close', () => {
+      if (userSockets.get(sessionId) === ws) {
+        userSockets.delete(sessionId);
+        session.isOnline = false;
+        session.lastActivityAt = Date.now();
+        broadcastSessionUpdate(session);
+      }
+    });
+  }
+
+  // --- Admin Viewer Handler ---
+
+  function handleAdminConnection(ws) {
+    adminSockets.add(ws);
+    let watchedSessionId = null;
+
+    const unsubscribeCurrent = () => {
+      if (watchedSessionId && liveWatchers.has(watchedSessionId)) {
+        liveWatchers.get(watchedSessionId).delete(ws);
+      }
+      watchedSessionId = null;
+    };
+
+    ws.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+
+        if (msg.type === 'WATCH_LIVE' && msg.sessionId) {
+          unsubscribeCurrent();
+          watchedSessionId = msg.sessionId;
+
+          if (!liveWatchers.has(watchedSessionId)) {
+            liveWatchers.set(watchedSessionId, new Set());
+          }
+          liveWatchers.get(watchedSessionId).add(ws);
+
+          // Instruct the live user's browser to emit a FullSnapshot immediately
+          const targetUserWs = userSockets.get(watchedSessionId);
+          if (targetUserWs && targetUserWs.readyState === WebSocket.OPEN) {
+            targetUserWs.send(JSON.stringify({ type: 'REQUEST_SNAPSHOT' }));
+          }
+        } else if (msg.type === 'STOP_WATCHING') {
+          unsubscribeCurrent();
+        }
+      } catch {
+        // Ignore invalid messages
+      }
+    });
+
+    ws.on('close', () => {
+      unsubscribeCurrent();
+      adminSockets.delete(ws);
+    });
+  }
+
+  // Auto-prune offline sessions older than 24h when using in-memory storage
+  setInterval(() => {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    for (const [id, session] of sessions.entries()) {
+      if (!session.isOnline && session.lastActivityAt < cutoff) {
+        sessions.delete(id);
+        liveWatchers.delete(id);
+      }
+    }
+  }, 30 * 60 * 1000);
+}
+
+================================================================================
+MODULE 3: ADMIN PANEL VIEWER COMPONENT (src/admin/AdminSessionMonitor.jsx)
+================================================================================
+// Render inside a protected Admin route:
+// <AdminSessionMonitor
+//   apiBaseUrl="https://yourdomain.com"
+//   wsUrl="wss://yourdomain.com/ws/session"
+//   adminToken={adminJwt}
+// />
+
+import React, { useEffect, useRef, useState } from 'react';
+import { Replayer } from '@rrweb/replay';
+import rrwebPlayer from 'rrweb-player';
+import '@rrweb/replay/dist/style.css';
+import 'rrweb-player/dist/style.css';
+
+const LIVE_BUFFER_MS = 1000; // 1s smoothing buffer for live network jitter
+
+export default function AdminSessionMonitor({ apiBaseUrl = '', wsUrl, adminToken }) {
+  const [sessions, setSessions] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [mode, setMode] = useState('live'); // 'live' | 'replay'
+  const [loadingReplay, setLoadingReplay] = useState(false);
+
+  const wsRef = useRef(null);
+  const stageWrapperRef = useRef(null);
+  const playerMountRef = useRef(null);
+  const liveReplayerRef = useRef(null);
+  const replayUiRef = useRef(null);
+  const viewportSizeRef = useRef({ width: 1280, height: 720 });
+
+  // Scale the live iframe so high-res user screens fit inside the admin viewport
+  const updateLiveScale = () => {
+    const wrapper = stageWrapperRef.current;
+    const mount = playerMountRef.current;
+    if (!wrapper || !mount || mode !== 'live') return;
+
+    const { width: targetW, height: targetH } = viewportSizeRef.current;
+    const scale = Math.min(
+      wrapper.clientWidth / targetW,
+      wrapper.clientHeight / targetH,
+      1
+    );
+    mount.style.width = `${targetW}px`;
+    mount.style.height = `${targetH}px`;
+    mount.style.transform = `scale(${scale})`;
+    mount.style.transformOrigin = 'top left';
+  };
+
+  // 1. Fetch initial session list + connect Admin WebSocket
+  useEffect(() => {
+    fetch(`${apiBaseUrl}/api/admin/sessions`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    })
+      .then((r) => r.json())
+      .then((data) => setSessions(data.sessions || []))
+      .catch(console.error);
+
+    const ws = new WebSocket(
+      `${wsUrl}?role=admin&token=${encodeURIComponent(adminToken)}`
+    );
+    wsRef.current = ws;
+
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+
+      if (msg.type === 'SESSION_UPDATED') {
+        setSessions((prev) => {
+          const filtered = prev.filter((s) => s.sessionId !== msg.session.sessionId);
+          return [msg.session, ...filtered].sort(
+            (a, b) => Number(b.isOnline) - Number(a.isOnline) || b.lastActivityAt - a.lastActivityAt
+          );
+        });
+      } else if (msg.type === 'LIVE_EVENTS' && liveReplayerRef.current) {
+        for (const ev of msg.events) {
+          if (ev.type === 4 && ev.data?.width && ev.data?.height) {
+            viewportSizeRef.current = { width: ev.data.width, height: ev.data.height };
+            updateLiveScale();
+          }
+          liveReplayerRef.current.addEvent(ev);
+        }
+      }
+    };
+
+    const resizeObs = new ResizeObserver(updateLiveScale);
+    if (stageWrapperRef.current) resizeObs.observe(stageWrapperRef.current);
+
+    return () => {
+      resizeObs.disconnect();
+      ws.close();
+    };
+  }, [apiBaseUrl, wsUrl, adminToken]);
+
+  // 2. Mount Live Replayer or Historical rrweb-player when selection/mode changes
+  useEffect(() => {
+    const mount = playerMountRef.current;
+    if (!mount || !selectedId) return;
+
+    // Cleanup previous player instances
+    if (liveReplayerRef.current) {
+      liveReplayerRef.current.destroy?.();
+      liveReplayerRef.current = null;
+    }
+    if (replayUiRef.current) {
+      replayUiRef.current.$destroy?.();
+      replayUiRef.current = null;
+    }
+    mount.innerHTML = '';
+    mount.removeAttribute('style');
+
+    if (mode === 'live') {
+      const replayer = new Replayer([], {
+        root: mount,
+        liveMode: true,
+        mouseTail: true,
+      });
+      replayer.startLive(Date.now() - LIVE_BUFFER_MS);
+      liveReplayerRef.current = replayer;
+
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'WATCH_LIVE', sessionId: selectedId }));
+      }
+    } else {
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'STOP_WATCHING' }));
+      }
+      setLoadingReplay(true);
+
+      fetch(`${apiBaseUrl}/api/admin/sessions/${selectedId}/events`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          setLoadingReplay(false);
+          if (!data.events || data.events.length < 2 || !stageWrapperRef.current) return;
+
+          replayUiRef.current = new rrwebPlayer({
+            target: mount,
+            props: {
+              events: data.events,
+              width: stageWrapperRef.current.clientWidth - 24,
+              height: stageWrapperRef.current.clientHeight - 100,
+              autoPlay: true,
+              skipInactive: true,
+              speedOption: [1, 2, 4, 8],
+            },
+          });
+        })
+        .catch(() => setLoadingReplay(false));
+    }
+  }, [selectedId, mode, apiBaseUrl, adminToken]);
+
+  const activeSession = sessions.find((s) => s.sessionId === selectedId);
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', height: '82vh', gap: '16px', background: '#0f172a', color: '#f8fafc', padding: '16px', borderRadius: '12px' }}>
+      {/* Left Sidebar: Active & Recent Sessions */}
+      <aside style={{ overflowY: 'auto', borderRight: '1px solid #1e293b', paddingRight: '12px' }}>
+        <h3 style={{ margin: '0 0 12px', fontSize: '15px' }}>User Sessions ({sessions.length})</h3>
+        {sessions.map((s) => (
+          <button
+            key={s.sessionId}
+            onClick={() => {
+              setSelectedId(s.sessionId);
+              setMode(s.isOnline ? 'live' : 'replay');
+            }}
+            style={{
+              width: '100%',
+              textAlign: 'left',
+              padding: '10px',
+              marginBottom: '8px',
+              borderRadius: '8px',
+              border: selectedId === s.sessionId ? '1px solid #3b82f6' : '1px solid #1e293b',
+              background: selectedId === s.sessionId ? '#1e293b' : '#0f172a',
+              color: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600 }}>
+              <span>{s.userName}</span>
+              <span style={{ fontSize: '11px', color: s.isOnline ? '#22c55e' : '#94a3b8' }}>
+                {s.isOnline ? '● LIVE' : 'Ended'}
+              </span>
+            </div>
+            <div style={{ fontSize: '12px', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '4px' }}>
+              {s.currentUrl || '/'}
+            </div>
+          </button>
+        ))}
+      </aside>
+
+      {/* Main Stage: Live Stream or Saved Replay */}
+      <section style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        {selectedId ? (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <div>
+                <strong>{activeSession?.userName}</strong>
+                <span style={{ marginLeft: '10px', fontSize: '13px', color: '#94a3b8' }}>
+                  {activeSession?.currentUrl}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  disabled={!activeSession?.isOnline}
+                  onClick={() => setMode('live')}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    background: mode === 'live' ? '#ef4444' : '#334155',
+                    color: '#fff',
+                    opacity: activeSession?.isOnline ? 1 : 0.4,
+                    cursor: activeSession?.isOnline ? 'pointer' : 'not-allowed',
+                  }}
+                >
+                  Live View
+                </button>
+                <button
+                  onClick={() => setMode('replay')}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    background: mode === 'replay' ? '#3b82f6' : '#334155',
+                    color: '#fff',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Full Replay
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={stageWrapperRef}
+              style={{ flex: 1, position: 'relative', overflow: 'hidden', background: '#020617', borderRadius: '8px', padding: '12px' }}
+            >
+              {loadingReplay && <p style={{ color: '#94a3b8' }}>Loading recorded timeline...</p>}
+              <div ref={playerMountRef} />
+            </div>
+          </>
+        ) : (
+          <div style={{ margin: 'auto', color: '#64748b' }}>
+            Select a user session on the left to watch live or replay from the beginning.
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
