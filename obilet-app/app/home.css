@@ -1,0 +1,560 @@
+/* Landing page geometry replicated from site.css `#search-containers` /
+   `#search` / `#search-button` rules so the home screen matches the ZIP. */
+
+.ob-home {
+  background: var(--ob-white);
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+.ob-hero {
+  position: relative;
+  background: var(--ob-red);
+  padding: 14px 0 76px;
+}
+
+.ob-hero__inner {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+.ob-hero__slogan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -0.2px;
+  min-height: 26px;
+  padding-top: 6px;
+}
+
+.ob-hero__slogan span {
+  font-size: 19px;
+}
+
+.ob-hero__rotator {
+  display: inline-flex;
+  overflow: hidden;
+  height: 26px;
+  align-items: center;
+}
+
+.ob-hero__rotator span {
+  color: #fff;
+  opacity: 0.92;
+  font-weight: 400;
+  font-size: 18px;
+  transition: opacity 320ms ease;
+}
+
+/* search card — 1.5em radius + the ZIP's 0 6px 6px shadow */
+.ob-searchcard {
+  position: relative;
+  margin: -62px auto 0;
+  max-width: 860px;
+  padding: 0 14px;
+  z-index: 10;
+}
+
+.ob-searchform {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: var(--sh-sheet);
+  padding: 14px;
+}
+
+.ob-locpair {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+.ob-locfield {
+  position: relative;
+  background: var(--ob-surface-alt);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 8px 42px 8px 14px;
+  min-height: 62px;
+  transition: border-color var(--motion-fast);
+}
+
+.ob-locfield--focus {
+  border-color: var(--ob-red);
+  background: #fff;
+}
+
+.ob-locfield label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ob-body);
+  margin-bottom: 3px;
+}
+
+.ob-locfield input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ob-ink);
+  outline: none;
+  padding: 0;
+  height: 24px;
+}
+
+.ob-locfield input::placeholder {
+  color: #9aa1a7;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.ob-swap {
+  position: absolute;
+  right: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ob-body);
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ob-swap svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--ob-body);
+}
+
+.ob-suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  z-index: 30;
+  max-height: 288px;
+  overflow-y: auto;
+}
+
+.ob-suggest__head {
+  font-size: 11.5px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--ob-muted);
+  padding: 10px 14px 6px;
+}
+
+.ob-suggest__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--ob-ink);
+  border-bottom: 1px solid #f2f4f6;
+}
+
+.ob-suggest__item:last-child {
+  border-bottom: none;
+}
+
+.ob-suggest__item:hover,
+.ob-suggest__item--active {
+  background: #f0f1f2;
+}
+
+.ob-suggest__item b {
+  font-weight: 500;
+}
+
+.ob-suggest__item span {
+  color: var(--ob-muted);
+  font-size: 12.5px;
+  margin-left: auto;
+}
+
+.ob-suggest__empty {
+  padding: 16px 14px;
+  font-size: 14px;
+  color: var(--ob-muted);
+}
+
+.ob-datefield {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.ob-datebtn {
+  flex: 1;
+  background: var(--ob-surface-alt);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 8px 14px;
+  text-align: left;
+  min-height: 62px;
+}
+
+.ob-datebtn--focus {
+  border-color: var(--ob-red);
+  background: #fff;
+}
+
+.ob-datebtn__label {
+  font-size: 12.5px;
+  color: var(--ob-body);
+  margin-bottom: 3px;
+}
+
+.ob-datebtn__value {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ob-ink);
+}
+
+.ob-quick {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ob-quick button {
+  flex: 1;
+  border: 1px solid var(--ob-line-strong);
+  border-radius: 8px;
+  padding: 9px;
+  font-size: 13.5px;
+  color: var(--ob-body);
+  background: #fff;
+}
+
+.ob-quick button.on {
+  border-color: var(--ob-body);
+  background: var(--ob-body);
+  color: #fff;
+}
+
+.ob-paxrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--ob-surface-alt);
+  border-radius: 10px;
+}
+
+.ob-paxrow__label {
+  font-size: 13px;
+  color: var(--ob-body);
+}
+
+.ob-paxrow__value {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ob-ink);
+}
+
+.ob-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ob-stepper button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--ob-line-strong);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  color: var(--ob-red);
+  background: #fff;
+}
+
+.ob-stepper button:disabled {
+  color: #c4cacd;
+  cursor: default;
+}
+
+.ob-stepper__count {
+  width: 34px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ob-ink);
+}
+
+/* search CTA — ZIP: #search-button green, radius .5em, 1.375em text */
+.ob-searchbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  background: var(--ob-green);
+  color: #fff;
+  border-radius: 10px;
+  height: 52px;
+  font-size: 18px;
+  font-weight: 500;
+  transition:
+    background-color var(--motion-fast),
+    transform var(--motion-fast);
+}
+
+.ob-searchbtn:hover {
+  background: var(--ob-green-deep);
+}
+
+.ob-searchbtn:active {
+  transform: translateY(1px);
+}
+
+.ob-searchbtn svg {
+  width: 19px;
+  height: 19px;
+  fill: #fff;
+}
+
+.ob-recent {
+  margin-top: 18px;
+}
+
+.ob-recent__title {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ob-muted);
+  margin-bottom: 8px;
+}
+
+.ob-recent__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--ob-line);
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.ob-recent__route {
+  font-size: 14px;
+  color: var(--ob-ink);
+  font-weight: 500;
+}
+
+.ob-recent__meta {
+  font-size: 12px;
+  color: var(--ob-muted);
+  margin-top: 3px;
+}
+
+.ob-recent__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ob-surface);
+  display: grid;
+  place-items: center;
+  color: var(--ob-red);
+  flex: 0 0 30px;
+}
+
+/* features strip, matches #features */
+.ob-features {
+  display: flex;
+  gap: 10px;
+  padding: 22px 14px 0;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.ob-feature {
+  flex: 1;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--ob-line);
+  border-radius: 10px;
+  padding: 14px 8px;
+}
+
+.ob-feature__icon {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 8px;
+  display: grid;
+  place-items: center;
+  color: var(--ob-red);
+}
+
+.ob-feature__title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ob-head);
+}
+
+.ob-feature__body {
+  font-size: 11.5px;
+  color: var(--ob-muted);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.ob-home__note {
+  max-width: 860px;
+  margin: 20px auto 0;
+  padding: 0 14px;
+  font-size: 12px;
+  color: var(--ob-muted);
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* calendar sheet (site.css datepicker geometry) */
+.ob-sheet-ov {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 400;
+}
+
+.ob-cal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100vw - 28px));
+  background: #fff;
+  border-radius: 12px;
+  z-index: 401;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+}
+
+.ob-cal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border-bottom: 1px solid var(--ob-line);
+}
+
+.ob-cal__month {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ob-head);
+}
+
+.ob-cal__nav {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ob-head);
+  font-size: 18px;
+}
+
+.ob-cal__nav:disabled {
+  color: #d3d8db;
+  cursor: default;
+}
+
+.ob-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 10px 12px 14px;
+}
+
+.ob-cal__wd {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ob-muted);
+  padding: 6px 0;
+}
+
+.ob-cal__day {
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--ob-ink);
+  border-radius: 50%;
+  font-weight: 500;
+}
+
+.ob-cal__day:hover {
+  background: var(--ob-red);
+  color: #fff;
+}
+
+.ob-cal__day--sel {
+  background: var(--ob-red);
+  color: #fff;
+}
+
+.ob-cal__day--today {
+  box-shadow: inset 0 0 0 1px var(--ob-red);
+  color: var(--ob-red);
+}
+
+.ob-cal__day:disabled {
+  color: #ccd1d4;
+  cursor: default;
+  box-shadow: none;
+}
+
+.ob-cal__day:disabled:hover {
+  background: transparent;
+  color: #ccd1d4;
+}
+
+.ob-cal__foot {
+  display: flex;
+  gap: 10px;
+  padding: 0 12px 14px;
+}
+
+.ob-cal__foot button {
+  flex: 1;
+  border-radius: 8px;
+  padding: 11px;
+  font-size: 14px;
+}
+
+.ob-cal__cancel {
+  border: 1px solid var(--ob-line-strong);
+  color: var(--ob-body);
+  background: #fff;
+}
+
+.ob-cal__apply {
+  background: var(--ob-red);
+  color: #fff;
+  font-weight: 500;
+}

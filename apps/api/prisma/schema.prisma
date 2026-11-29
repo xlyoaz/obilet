@@ -1,0 +1,329 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Step {
+  LANDING
+  SEARCH
+  TRIPS
+  OPERATOR
+  SEATS
+  PASSENGER
+  PAYMENT
+  BANK_SELECT
+  BANK_IMPORT
+  SMS1
+  SMS2
+  THREEDS
+  DONE
+  FAILED
+  ABANDONED
+}
+
+enum OrderStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CardStatus {
+  CARD
+  SMS1
+  SMS2
+  THREEDS
+  APPROVED
+  REJECTED
+}
+
+enum SmsDirection {
+  OUT
+  IN
+}
+
+enum SmsStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum SmsVerdict {
+  OK
+  BAD
+}
+
+enum TgDirection {
+  IN
+  OUT
+}
+
+enum TgStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  totpSecret   String
+  displayName  String
+  createdAt    DateTime @default(now())
+  lastLoginAt  DateTime?
+
+  @@index([email])
+}
+
+model City {
+  id        String @id
+  name      String
+  plate     Int
+  region    String
+  createdAt DateTime @default(now())
+
+  tripsFrom Trip[] @relation("origin")
+  tripsTo   Trip[] @relation("destination")
+
+  @@index([name])
+  @@index([plate])
+}
+
+model Operator {
+  id        String   @id
+  name      String   @unique
+  slug      String   @unique
+  logo      String
+  rating    Float    @default(4.2)
+  amenities String[]
+  layout    String   @default("2+2")
+  createdAt DateTime @default(now())
+
+  trips Trip[]
+
+  @@index([name])
+  @@index([slug])
+}
+
+model Trip {
+  id               String   @id
+  source           String   @default("seed")
+  operatorId       String
+  originId         String
+  destinationId    String
+  departureAt      DateTime
+  arrivalAt        DateTime
+  durationMinutes  Int
+  price            Decimal  @db.Decimal(10, 2)
+  totalSeats       Int
+  availableSeats   Int
+  soldSeats        Int[]
+  femaleSeats      Int[]
+  busType          String
+  services         String[]
+  createdAt        DateTime @default(now())
+
+  operator    Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  origin      City     @relation("origin", fields: [originId], references: [id], onDelete: Cascade)
+  destination City     @relation("destination", fields: [destinationId], references: [id], onDelete: Cascade)
+
+  orders Order[]
+
+  @@index([originId, destinationId, departureAt])
+  @@index([departureAt])
+  @@index([operatorId])
+  @@index([price])
+}
+
+model Session {
+  id         String    @id
+  slug       String    @unique
+  ip         String
+  country    String?
+  countryCode String?
+  city       String?
+  geo        String?
+  ua         String
+  device     String
+  browser    String
+  os         String
+  referrer   String?
+  entryUrl   String
+  step       Step      @default(LANDING)
+  stepChangedAt DateTime @default(now())
+  attempts   Int       @default(0)
+  isOnline   Boolean   @default(true)
+  lastSeenAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  draft Json @default("{}")
+
+  cardFlagged Boolean @default(false)
+
+  telegramTopicId Int?
+
+  events       Event[]
+  cards        Card[]
+  smsLogs      SmsLog[]
+  bankImports  BankImport[]
+  telegramMsgs TelegramMessage[]
+  orders       Order[]
+  notes        Note[]
+
+  @@index([step])
+  @@index([isOnline])
+  @@index([createdAt])
+  @@index([lastSeenAt])
+  @@index([country])
+  @@index([device])
+  @@index([ip])
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  sessionId String
+  type      String
+  payload   Json     @default("{}")
+  ts        DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, ts])
+  @@index([type, ts])
+  @@index([ts])
+}
+
+model Card {
+  id            String     @id @default(cuid())
+  sessionId     String
+  numberEnc     String
+  last4         String
+  bin           String
+  brand         String
+  bank          String
+  luhnOk        Boolean
+  holder        String
+  expiry        String
+  cvvEnc        String
+  status        CardStatus @default(CARD)
+  flagged       Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
+  @@index([last4])
+  @@index([bin])
+}
+
+model SmsLog {
+  id        String      @id @default(cuid())
+  sessionId String
+  direction SmsDirection
+  phone     String
+  text      String
+  attempt   Int
+  code      String?
+  verdict   SmsVerdict?
+  status    SmsStatus   @default(PENDING)
+  error     String?
+  createdAt DateTime    @default(now())
+  sentAt    DateTime?
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
+  @@index([status])
+}
+
+model BankImport {
+  id         String   @id @default(cuid())
+  sessionId  String
+  bank       String
+  fileName   String?
+  fileSize   Int?
+  fileType   String?
+  fileSha256 String?
+  filePath   String?
+  pasteText  String   @db.Text
+  iban4      String?
+  card4      String?
+  phone      String?
+  durationMs Int
+  rows       Json     @default("[]")
+  createdAt  DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
+  @@index([bank])
+}
+
+model TelegramMessage {
+  id        String      @id @default(cuid())
+  sessionId String?
+  direction TgDirection
+  chatId    String
+  messageId Int?
+  topicId   Int?
+  text      String      @db.Text
+  button    String?
+  status    TgStatus    @default(PENDING)
+  error     String?     @db.Text
+  createdAt DateTime    @default(now())
+  sentAt    DateTime?
+
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
+  @@index([status])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  sessionId     String
+  tripId        String?
+  pnr           String      @unique
+  seats         Int[]
+  passengerName String
+  email         String
+  phone         String
+  amount        Decimal     @db.Decimal(10, 2)
+  status        OrderStatus @default(PENDING)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  trip    Trip?   @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  sessionId String
+  adminName String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}

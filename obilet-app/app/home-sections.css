@@ -1,0 +1,610 @@
+/* Full obilet homepage content sections — geometry mirrors the ZIP's
+   #bus-search-features / #features / .route-list / .bus-partner-slider /
+   #faq-container / #footer rules in site.css. */
+
+/* ---------- headline strip under the search card ---------- */
+.ob-tagline {
+  max-width: 860px;
+  margin: 30px auto 0;
+  padding: 0 14px;
+  text-align: center;
+  color: var(--ob-head);
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 1.4;
+  letter-spacing: -0.2px;
+}
+
+.ob-tagline strong {
+  color: var(--ob-red);
+  font-weight: 700;
+}
+
+/* ---------- four value props (#features .h-list .box) ---------- */
+.ob-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 860px;
+  margin: 20px auto 0;
+  padding: 0 14px;
+}
+
+@media (min-width: 900px) {
+  .ob-values {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+.ob-value {
+  background: #fff;
+  border: 1px solid var(--ob-line);
+  border-radius: 10px;
+  padding: 16px 14px;
+  text-align: center;
+}
+
+.ob-value__icon {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--ob-red-tint);
+  display: grid;
+  place-items: center;
+  color: var(--ob-red);
+}
+
+.ob-value__icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.ob-value__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ob-head);
+  margin-bottom: 6px;
+}
+
+.ob-value__body {
+  font-size: 12px;
+  color: var(--ob-muted);
+  line-height: 1.55;
+}
+
+/* ---------- shared content section shell ---------- */
+.ob-section {
+  max-width: 860px;
+  margin: 34px auto 0;
+  padding: 0 14px;
+}
+
+.ob-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ob-section__title {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ob-head);
+  letter-spacing: -0.2px;
+}
+
+.ob-section__more {
+  font-size: 12.5px;
+  color: var(--ob-red);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---------- popular routes (.route-list / .route-item) ---------- */
+.ob-routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 760px) {
+  .ob-routes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ob-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--ob-line);
+  border-radius: 8px;
+  padding: 11px 12px;
+  text-align: left;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.ob-route:hover {
+  border-color: #cdd3d7;
+  box-shadow: 0 1px 4px rgba(60, 68, 72, 0.1);
+}
+
+.ob-route__data {
+  flex: 1;
+  min-width: 0;
+}
+
+.ob-route__name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ob-head);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ob-route__kind {
+  display: block;
+  font-size: 11px;
+  color: var(--ob-muted);
+  margin-top: 2px;
+}
+
+.ob-route__price {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ob-head);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ob-route__price svg {
+  width: 9px;
+  height: 9px;
+  fill: var(--ob-red);
+}
+
+/* ---------- operator strip (.bus-partner-slider) ---------- */
+.ob-slider {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ob-slider::-webkit-scrollbar {
+  display: none;
+}
+
+.ob-slider__item {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 62px;
+  background: #fff;
+  border: 1px solid var(--ob-line);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+}
+
+.ob-slider__item img {
+  max-width: 100%;
+  max-height: 40px;
+  object-fit: contain;
+}
+
+/* ---------- city chips (#top-seo-locations) ---------- */
+.ob-cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ob-city {
+  border: 1px solid var(--ob-line-strong);
+  background: #fff;
+  border-radius: var(--r-pill);
+  padding: 8px 15px;
+  font-size: 13px;
+  color: var(--ob-head);
+  transition:
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.ob-city:hover {
+  border-color: var(--ob-red);
+  color: var(--ob-red);
+}
+
+/* ---------- FAQ (#faq-container .question-group) ---------- */
+.ob-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ob-faq__item {
+  background: #fff;
+  border: 1px solid var(--ob-line);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.ob-faq__q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 15px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ob-head);
+  line-height: 1.45;
+}
+
+.ob-faq__chev {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--ob-muted);
+  transition: transform var(--motion-fast);
+}
+
+.ob-faq__item--open .ob-faq__chev {
+  transform: rotate(180deg);
+  color: var(--ob-red);
+}
+
+.ob-faq__a {
+  padding: 0 15px 14px;
+  font-size: 13px;
+  color: var(--ob-body);
+  line-height: 1.65;
+}
+
+/* ---------- app + social strip (#mobile-applications / footer top) ---------- */
+.ob-appbar {
+  max-width: 860px;
+  margin: 34px auto 0;
+  padding: 16px 14px;
+  background: #fff;
+  border-top: 1px solid var(--ob-line);
+  border-bottom: 1px solid var(--ob-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.ob-appbar__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ob-head);
+  flex: 0 0 auto;
+}
+
+.ob-appbar__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ob-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--ob-line-strong);
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--ob-head);
+  background: #fff;
+}
+
+.ob-store svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+/* ---------- footer (#footer) ---------- */
+.ob-footer {
+  background: #fff;
+  border-top: 1px solid var(--ob-line);
+  margin-top: 22px;
+  padding: 22px 14px calc(26px + var(--safe-bottom));
+}
+
+.ob-footer__inner {
+  max-width: 860px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (min-width: 760px) {
+  .ob-footer__inner {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ob-footer__col h3 {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ob-muted);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.ob-footer__col li {
+  margin-bottom: 8px;
+}
+
+.ob-footer__col a,
+.ob-footer__col span {
+  font-size: 12.5px;
+  color: var(--ob-body);
+  line-height: 1.45;
+}
+
+.ob-footer__col a:hover {
+  color: var(--ob-red);
+}
+
+.ob-footer__bottom {
+  max-width: 860px;
+  margin: 20px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--ob-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ob-muted);
+}
+
+.ob-footer__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ob-head);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.ob-footer__brand b {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--ob-red);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+
+.ob-footer__socials {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ob-footer__socials a {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--ob-line-strong);
+  display: grid;
+  place-items: center;
+  color: var(--ob-body);
+}
+
+.ob-footer__socials svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+/* ============================================================================
+   Desktop shell for the homepage.
+   The funnel pages stay at obilet's mobile width (#app max 520px), but the
+   real homepage is a full-width 73em container like site.css `.container`.
+   ========================================================================== */
+
+@media (min-width: 1024px) {
+  .ob-app--home {
+    max-width: 100%;
+    box-shadow: none;
+  }
+
+  .ob-hero__inner,
+  .ob-searchcard,
+  .ob-tagline,
+  .ob-values,
+  .ob-section,
+  .ob-appbar,
+  .ob-footer__inner,
+  .ob-footer__bottom {
+    max-width: 73em;
+  }
+
+  /* hero gets the taller padded band the original uses */
+  .ob-hero {
+    padding: 18px 0 96px;
+  }
+
+  .ob-hero__slogan span,
+  .ob-hero__rotator span {
+    font-size: 22px;
+  }
+
+  .ob-hero__rotator {
+    height: 30px;
+  }
+
+  .ob-tagline {
+    margin-top: 36px;
+    font-size: 24px;
+  }
+
+  .ob-searchcard {
+    margin-top: -72px;
+    padding: 0 16px;
+  }
+
+  .ob-searchform {
+    border-radius: 16px;
+    padding: 18px;
+  }
+
+  /* desktop search row: from | to | date | pax | CTA on one line */
+  .ob-searchform .ob-locpair {
+    flex-direction: row;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .ob-searchform .ob-locfield {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 46px 10px 16px;
+    min-height: 68px;
+  }
+
+  .ob-searchform .ob-swap {
+    position: static;
+    transform: none;
+    flex: 0 0 36px;
+    align-self: center;
+    margin: 0 -18px;
+    z-index: 5;
+  }
+
+  .ob-searchform .ob-locfield input {
+    font-size: 19px;
+  }
+
+  .ob-searchform .ob-datefield {
+    margin-top: 10px;
+  }
+
+  .ob-searchform .ob-quick,
+  .ob-searchform .ob-paxrow {
+    display: inline-flex;
+    vertical-align: top;
+    margin-top: 10px;
+  }
+
+  .ob-searchform .ob-quick {
+    flex: 0 0 auto;
+    width: auto;
+    margin-right: 10px;
+  }
+
+  .ob-searchform .ob-quick button {
+    min-width: 92px;
+  }
+
+  .ob-searchform .ob-paxrow {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 210px;
+    padding: 10px 16px;
+  }
+
+  .ob-searchform .ob-datebtn {
+    min-height: 66px;
+  }
+
+  .ob-searchform .ob-searchbtn {
+    margin-top: 12px;
+    height: 58px;
+    font-size: 19px;
+  }
+
+  .ob-values {
+    margin-top: 26px;
+  }
+
+  .ob-value {
+    padding: 20px 18px;
+    text-align: left;
+  }
+
+  .ob-value__icon {
+    margin: 0 0 12px;
+  }
+
+  .ob-section {
+    margin-top: 42px;
+  }
+
+  .ob-section__title {
+    font-size: 22px;
+  }
+
+  .ob-routes {
+    gap: 10px;
+  }
+
+  .ob-route {
+    padding: 13px 15px;
+  }
+
+  .ob-route__name {
+    font-size: 14.5px;
+  }
+
+  .ob-slider__item {
+    width: 116px;
+    height: 72px;
+  }
+
+  .ob-slider__item img {
+    max-height: 48px;
+  }
+
+  .ob-faq__q {
+    font-size: 15px;
+    padding: 16px 18px;
+  }
+
+  .ob-faq__a {
+    font-size: 13.5px;
+    padding: 0 18px 16px;
+  }
+
+  .ob-appbar {
+    padding: 20px 0;
+  }
+
+  .ob-footer {
+    margin-top: 30px;
+    padding: 30px 0 34px;
+  }
+}

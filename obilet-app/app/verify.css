@@ -1,0 +1,826 @@
+/* ============================================================================
+   Secure payment verification page (/odeme/dogrula)
+   Layout grid, card blocks, field rhythm and radii follow the supplied
+   operator-panel reference; all colours come from the Obilet token layer.
+   The ONLY accent is --accent-soft, and only on:
+     · primary CTA
+     · the "Güvenli Ödeme" badge / lock line / shield
+     · active bank tile
+     · focus rings and input focus borders
+     · progress bar fill and its label
+     · inline validation text
+   ========================================================================== */
+
+.obv-root {
+  --obv-gutter: 20px;
+  --obv-gap: 16px;
+  min-height: 100dvh;
+  background: var(--ob-surface);
+  color: var(--ob-body);
+  padding-bottom: calc(104px + var(--safe-bottom));
+  overflow-x: hidden;
+}
+
+.obv-column {
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: calc(18px + var(--safe-top)) var(--obv-gutter) 0;
+}
+
+/* ---------- header lockup ---------- */
+.obv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.obv-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.obv-brand svg {
+  width: 104px;
+  height: 19px;
+  fill: var(--ob-red);
+}
+
+.obv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-soft-tint);
+  color: var(--accent-soft-active);
+  border: 1px solid var(--accent-soft-border);
+  border-radius: var(--r-pill);
+  padding: 5px 10px 5px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+
+.obv-badge svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--accent-soft);
+  stroke-width: 2;
+  flex: 0 0 13px;
+}
+
+/* ---------- stage heading ---------- */
+.obv-head {
+  margin-bottom: var(--obv-gap);
+}
+
+.obv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--ob-muted);
+  margin-bottom: 8px;
+}
+
+.obv-title {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--ob-ink);
+  letter-spacing: -0.2px;
+}
+
+.obv-sub {
+  font-size: 13.5px;
+  color: var(--ob-body);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+/* ---------- surface blocks (reference card geometry) ---------- */
+.obv-block {
+  background: #fff;
+  border: 1px solid var(--ob-line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-card);
+  padding: 16px;
+  margin-bottom: var(--obv-gap);
+}
+
+/* ---------- bank search ---------- */
+.obv-search {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.obv-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--ob-muted);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.obv-search input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--ob-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  padding: 0 12px 0 34px;
+  font-size: 14px;
+  color: var(--ob-ink);
+  outline: none;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.obv-search input::placeholder {
+  color: #9aa1a7;
+}
+
+.obv-search input:focus {
+  border-color: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft-tint);
+}
+
+/* ---------- bank grid ---------- */
+.obv-bankgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 360px) {
+  .obv-bankgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 520px) {
+  .obv-bankgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.obv-bank {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 66px;
+  padding: 6px 4px;
+  background: #fff;
+  border: 1.5px solid var(--ob-line);
+  border-radius: var(--r-md);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    background-color var(--motion-fast);
+}
+
+.obv-bank img {
+  width: 100%;
+  max-width: 96px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.obv-bank:hover {
+  border-color: var(--ob-line-strong);
+}
+
+.obv-bank--on {
+  border-color: var(--accent-soft);
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--accent-soft-tint);
+}
+
+.obv-bank:focus-visible {
+  outline: none;
+  border-color: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft-tint);
+}
+
+.obv-bank__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  display: grid;
+  place-items: center;
+}
+
+.obv-bank__check svg {
+  width: 9px;
+  height: 9px;
+  fill: #fff;
+}
+
+.obv-bankempty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 22px 10px;
+  font-size: 13.5px;
+  color: var(--ob-muted);
+}
+
+/* ---------- stage B reveal (180ms slide + fade) ---------- */
+@keyframes obv-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.obv-reveal {
+  animation: obv-reveal var(--motion-base) ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obv-reveal {
+    animation: none;
+  }
+}
+
+/* ---------- drop zone ---------- */
+.obv-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 112px;
+  padding: 16px 12px;
+  border: 1.5px dashed var(--ob-line-strong);
+  border-radius: var(--r-md);
+  background: #fcfcfd;
+  text-align: center;
+  transition:
+    border-color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+
+.obv-drop--over {
+  border-color: var(--accent-soft);
+  background: var(--accent-soft-tint);
+}
+
+.obv-drop__icon {
+  width: 30px;
+  height: 30px;
+  color: var(--ob-muted);
+}
+
+.obv-drop__title {
+  font-size: 13.5px;
+  color: var(--ob-ink);
+  font-weight: 500;
+}
+
+.obv-drop__hint {
+  font-size: 11.5px;
+  color: var(--ob-muted);
+}
+
+.obv-drop__or {
+  font-size: 11.5px;
+  color: var(--ob-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.obv-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--ob-line-strong);
+  background: #fff;
+  border-radius: var(--r-sm);
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ob-ink);
+  min-height: 34px;
+}
+
+.obv-pick:hover {
+  border-color: var(--accent-soft);
+  color: var(--accent-soft-active);
+}
+
+.obv-filechip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  background: var(--ob-surface);
+  border: 1px solid var(--ob-line);
+  border-radius: var(--r-sm);
+  padding: 9px 10px;
+  font-size: 12px;
+  color: var(--ob-ink);
+}
+
+.obv-filechip__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obv-filechip__meta {
+  color: var(--ob-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.obv-filechip button {
+  color: var(--ob-muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+/* ---------- paste area ---------- */
+.obv-label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ob-body);
+  margin: 14px 0 6px;
+}
+
+.obv-paste {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  border: 1px solid var(--ob-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  color: var(--ob-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  padding: 10px 12px;
+  outline: none;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.obv-paste::placeholder {
+  color: #aab0b5;
+}
+
+.obv-paste:focus {
+  border-color: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft-tint);
+}
+
+.obv-counter {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 11px;
+  color: var(--ob-muted);
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- optional trio ---------- */
+.obv-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 359px) {
+  .obv-trio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones: shrink vertical rhythm so 390x844 crops without a scrollbar. */
+@media (max-height: 900px) {
+  .obv-root {
+    --obv-gap: 12px;
+  }
+
+  .obv-header {
+    margin-bottom: 14px;
+  }
+
+  .obv-title {
+    font-size: 20px;
+  }
+
+  .obv-eyebrow {
+    margin-bottom: 5px;
+  }
+
+  .obv-sub {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+
+  .obv-block {
+    padding: 12px;
+  }
+
+  .obv-search {
+    margin-bottom: 10px;
+  }
+
+  .obv-search input {
+    height: 40px;
+  }
+
+  .obv-bankgrid {
+    gap: 8px;
+  }
+
+  .obv-bank {
+    min-height: 58px;
+  }
+
+  .obv-bank img {
+    height: 30px;
+  }
+}
+
+.obv-mini label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ob-body);
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.obv-mini input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--ob-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--ob-ink);
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.obv-mini input:focus {
+  border-color: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft-tint);
+}
+
+/* ---------- inline validation ---------- */
+.obv-error {
+  color: var(--accent-soft-active);
+  font-size: 11.5px;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+/* ---------- progress ---------- */
+.obv-progress {
+  margin-top: 4px;
+}
+
+.obv-progress__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--accent-soft-active);
+  font-weight: 500;
+  margin-bottom: 7px;
+}
+
+.obv-progress__rail {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: #eef0f2;
+  overflow: hidden;
+}
+
+.obv-progress__fill {
+  height: 100%;
+  background: var(--accent-soft);
+  border-radius: var(--r-pill);
+  transition: width 320ms ease;
+}
+
+.obv-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 10.5px;
+  color: var(--ob-muted);
+}
+
+.obv-steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.obv-steps span.on {
+  color: var(--accent-soft-active);
+  font-weight: 500;
+}
+
+/* ---------- success ---------- */
+.obv-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #f2faf6;
+  border: 1px solid #cdeadd;
+  border-radius: var(--r-md);
+  padding: 13px 14px;
+}
+
+.obv-success__icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ob-green);
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+}
+
+.obv-success__icon svg {
+  width: 13px;
+  height: 13px;
+  fill: #fff;
+}
+
+.obv-success__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17795c;
+}
+
+.obv-success__body {
+  font-size: 12px;
+  color: #3f7a66;
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+/* ---------- recent rows ---------- */
+.obv-rows {
+  margin-top: 14px;
+  border-top: 1px solid var(--ob-line);
+  padding-top: 12px;
+}
+
+.obv-rows__title {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ob-muted);
+  margin-bottom: 8px;
+}
+
+.obv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f2f4f6;
+  font-size: 12.5px;
+}
+
+.obv-row:last-child {
+  border-bottom: none;
+}
+
+.obv-row__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--ob-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obv-row__date {
+  color: var(--ob-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.obv-row__amt {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ob-ink);
+}
+
+.obv-row__amt--in {
+  color: var(--ob-green-deep);
+}
+
+/* ---------- waiting note ---------- */
+.obv-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ob-muted);
+  margin-top: 14px;
+}
+
+/* ---------- sticky action bar ---------- */
+.obv-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid var(--ob-line);
+  padding: 12px var(--obv-gutter) calc(12px + var(--safe-bottom));
+}
+
+.obv-bar__inner {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.obv-bar__note {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--ob-muted);
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.obv-bar__note svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--ob-muted);
+  stroke-width: 2;
+  flex: 0 0 12px;
+}
+
+/* the single accent CTA */
+.obv-cta {
+  flex: 0 0 auto;
+  min-width: 148px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 2px rgba(188, 67, 66, 0.18);
+  transition:
+    background-color 120ms ease,
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease;
+}
+
+.obv-cta:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 12px rgba(188, 67, 66, 0.26);
+}
+
+.obv-cta:active:not(:disabled) {
+  background: var(--accent-soft-active);
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.16);
+}
+
+.obv-cta:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+
+.obv-cta:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--accent-soft-tint),
+    0 0 0 4px var(--accent-soft);
+}
+
+/* ---------- short viewports: compact instead of scrolling ---------- */
+@media (max-height: 700px) {
+  .obv-root {
+    --obv-gap: 10px;
+  }
+
+  .obv-column {
+    padding-top: calc(10px + var(--safe-top));
+  }
+
+  .obv-header {
+    margin-bottom: 12px;
+  }
+
+  .obv-title {
+    font-size: 19px;
+  }
+
+  .obv-sub {
+    margin-top: 4px;
+    font-size: 12.5px;
+  }
+
+  .obv-block {
+    padding: 12px;
+  }
+
+  .obv-bank {
+    min-height: 66px;
+  }
+
+  .obv-bank img {
+    height: 32px;
+  }
+
+  .obv-drop {
+    min-height: 88px;
+    padding: 12px 10px;
+  }
+
+  .obv-paste {
+    min-height: 70px;
+  }
+
+  .obv-trio {
+    margin-top: 10px;
+  }
+
+  .obv-bar {
+    padding-top: 8px;
+    padding-bottom: calc(8px + var(--safe-bottom));
+  }
+
+  .obv-cta {
+    height: 44px;
+  }
+}
+
+/* ---------- wide screens: keep the column centred, no overflow ---------- */
+@media (min-width: 768px) {
+  .obv-column {
+    padding-top: calc(34px + var(--safe-top));
+  }
+
+  .obv-root {
+    padding-bottom: 132px;
+  }
+}

@@ -1,0 +1,218 @@
+/* Yerel mirror: yalnızca JS kapalıyken görünürlük + yatay taşma; ölçek obilet CSS ile aynı */
+
+html {
+  min-width: 0 !important;
+  overflow-x: clip !important;
+  max-width: 100vw;
+}
+
+body {
+  overflow-x: clip !important;
+  width: 100%;
+  max-width: 100vw;
+}
+
+#search-containers {
+  overflow-x: clip !important;
+}
+
+#search-containers .search-header {
+  display: flex !important;
+  align-items: center !important;
+  opacity: 1 !important;
+}
+
+#search-containers .containers .banner img.desktop-badge {
+  display: block;
+}
+
+#search-containers .search-header {
+  align-items: flex-start !important;
+}
+
+html:not([data-mirror="mobile"]) #search ob-select > input[type=search] {
+  position: absolute !important;
+  opacity: 0;
+  height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  pointer-events: none;
+}
+
+html:not([data-mirror="mobile"]) #search ob-select.mirror-editing > input[type=search] {
+  position: static !important;
+  opacity: 1;
+  height: auto !important;
+  pointer-events: auto;
+  width: 100%;
+  margin-top: 0.15em;
+  font-size: 1.3em;
+  font-weight: 500;
+  color: #3c4448;
+  background: transparent;
+  outline: none;
+}
+
+html:not([data-mirror="mobile"]) #search ob-select.mirror-editing .display {
+  display: none !important;
+}
+
+html:not([data-mirror="mobile"]) #search ob-select .display .text {
+  display: block;
+  margin-top: 0.15em !important;
+  font-size: 1.3em;
+  font-weight: 500;
+  color: #3c4448;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#bus-partner-slider-container {
+  display: flex !important;
+  align-items: center;
+}
+
+#bus-partner-slider-container .mirror-partner-outer {
+  flex: 1.95;
+  width: 65%;
+  overflow: hidden;
+  margin: 1em 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+#bus-partner-slider-container .mirror-partner-track {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  width: max-content;
+  animation: mirror-partner-marquee 40s linear infinite;
+}
+
+#bus-partner-slider-container .mirror-partner-outer:hover .mirror-partner-track {
+  animation-play-state: paused;
+}
+
+#bus-partner-slider-container .mirror-partner-track .tns-item {
+  flex: 0 0 auto;
+  width: 8.5em;
+  height: 5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#bus-partner-slider-container .mirror-partner-track .tns-item a {
+  float: none;
+  line-height: normal;
+}
+
+#bus-partner-slider-container .mirror-partner-track .tns-item img {
+  height: 2.5em;
+  width: auto;
+  max-width: 7.5em;
+  object-fit: contain;
+  margin: 0;
+}
+
+@keyframes mirror-partner-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.js-blog-post-convert-dom-area .cover-card__image-box,
+.js-blog-post-convert-dom-area .cover-card.is-desktop .cover-card__image-box {
+  aspect-ratio: auto !important;
+  height: 15em !important;
+  min-height: 0 !important;
+}
+
+.js-blog-post-convert-dom-area .cover-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#search-containers .search-header .content span {
+  font-size: 1.75em !important;
+  white-space: nowrap;
+}
+
+#search-containers .search-header .content span svg {
+  position: relative !important;
+  top: 0.05em !important;
+  left: auto !important;
+  display: inline-block !important;
+  width: 1.5em !important;
+  height: 1em !important;
+  margin-left: 0.25em;
+  vertical-align: baseline;
+}
+
+body.home-bus #rest,
+body.home-bus #footer,
+#rest,
+#footer {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+body.home-bus #main,
+#main {
+  min-height: 0 !important;
+}
+
+body.home-bus #footer,
+#footer {
+  margin-top: 1.5em !important;
+}
+
+ob-auth#ob-auth-element,
+#ob-auth-element {
+  display: none !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.cover-card__image-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1em;
+}
+
+.cover-card.is-desktop .cover-card__image-box {
+  min-height: 12em;
+}
+
+.cover-card__image.is-blog.is-wide + .cover-card__text-box,
+.cover-card .cover-card__image-box {
+  aspect-ratio: 16 / 9;
+}
+
+.js-blog-post-convert-dom-area .col-6:empty {
+  display: none !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+#to-top {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#features {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.promotion-card.hidden {
+  display: none !important;
+}
+
+.promotion-card:not(.hidden) {
+  display: inline-block !important;
+}

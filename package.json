@@ -1,0 +1,26 @@
+{
+  "name": "obilet-clone",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @obilet/shared && npm run build -w @obilet/api && npm run build -w @obilet/site",
+    "dev": "npm run dev -w @obilet/api & npm run dev -w @obilet/site",
+    "prisma:generate": "npm run prisma:generate -w @obilet/api",
+    "migrate": "npm run migrate -w @obilet/api",
+    "seed": "npm run seed -w @obilet/api",
+    "typecheck": "npm run typecheck -w @obilet/shared && npm run typecheck -w @obilet/api && npm run typecheck -w @obilet/site"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "rrweb": "^2.2.2"
+  },
+  "devDependencies": {
+    "vercel": "^68.0.0"
+  }
+}

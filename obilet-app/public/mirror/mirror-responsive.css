@@ -1,0 +1,222 @@
+/* ---------------------------------------------------------------------------
+   Mobile companion for the ZIP desktop homepage.
+   The ZIP ships a separate /m/ build and redirects phones to it; that redirect
+   is disabled, so this file neutralises the handful of `min-width:64em` /
+   fixed-px containers that would otherwise overflow on a phone. It is additive
+   only — site.css is never edited.
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 767px) {
+  /* the ZIP's own override, repeated here so it wins after later rules */
+  html,
+  body {
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+
+  /* fixed 64em bands */
+  .trust,
+  #mobile-applications,
+  .campaign-carousel,
+  #features,
+  #faq-container,
+  #campaigns-slider,
+  .last-checkout-activity {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .container,
+  .container.two-cloum,
+  #search-containers .containers,
+  #search-containers .search-header {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding-left: 0.75em !important;
+    padding-right: 0.75em !important;
+    box-sizing: border-box;
+  }
+
+  /* two-column marketing band stacks instead of sitting side by side */
+  .container.two-cloum {
+    display: block !important;
+  }
+
+  .two-cloum .references,
+  .two-cloum .references.no-wrap.part,
+  .two-cloum .aw-text.part {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 0 1.25em !important;
+    white-space: normal !important;
+  }
+
+  /* header: shrink the wordmark and hide only the widest menu entries */
+  #header .header-main {
+    height: auto !important;
+    min-height: 3.5em;
+  }
+
+  #header .header-main-start .logo svg {
+    width: 9em !important;
+    height: auto !important;
+  }
+
+  #header .header-main-end .menu-main li {
+    padding: 0 0.5em !important;
+  }
+
+  #header .header-main-end .menu-main li:nth-child(n + 4) {
+    display: none !important;
+  }
+
+  /* search card: one column, full width */
+  #search {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    border-radius: 0.75em;
+    padding: 0.9em !important;
+    max-height: none !important;
+  }
+
+  #search-containers #search .form-body {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #search-containers #search .group,
+  #search-containers #search.bus .group {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 0 0.6em !important;
+    padding: 0 1em !important;
+    height: 4em;
+  }
+
+  #search-containers #search .departure,
+  #search-containers #search.bus .departure {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 4em;
+  }
+
+  #search-containers #search #search-button,
+  #search-containers #search-button {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 3.1em !important;
+    margin: 0.25em 0 0 !important;
+    font-size: 1.05em !important;
+  }
+
+  #search-containers #search .time {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 0 0.5em !important;
+    height: auto !important;
+    flex-direction: row !important;
+    gap: 1.25em;
+    justify-content: flex-start;
+  }
+
+  #search-containers #search #swap {
+    right: 0.4em !important;
+  }
+
+  /* hero slogan: smaller, no fixed width spans */
+  #search-containers .search-header span,
+  #search-containers .search-header .content span {
+    font-size: 1.15em !important;
+    width: auto !important;
+    position: static !important;
+  }
+
+  #search-containers:before {
+    height: 8em !important;
+  }
+
+  /* value props: one per row */
+  #features .h-list,
+  .h-list {
+    display: block !important;
+    padding: 0.5em !important;
+  }
+
+  #features li {
+    margin: 0 0 0.6em !important;
+    width: 100% !important;
+    display: block !important;
+  }
+
+  #features svg {
+    width: 3.5em !important;
+    height: 3.5em !important;
+  }
+
+  /* route list / firms / blog cards stack */
+  .route-list,
+  #campaigns-slider .item-list,
+  #campaigns-slider .item-list.no-carousel {
+    display: block !important;
+    white-space: normal !important;
+  }
+
+  .route-link,
+  #campaigns-slider .item-list .item,
+  #campaigns-slider .item-list.no-carousel .item {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+    float: none !important;
+    padding-right: 0 !important;
+    margin-bottom: 0.6em !important;
+  }
+
+  #campaigns-slider .item-list .item .img-wrapper img,
+  #campaigns-slider .item-list.no-carousel .item .img-wrapper img {
+    height: auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .bus-partner-slider,
+  .mirror-partner-track {
+    min-width: 0 !important;
+  }
+
+  /* FAQ + footer */
+  #faq-container,
+  #faq-container .bus-section {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #footer .container,
+  #footer .h-list {
+    display: block !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 0 0.75em !important;
+  }
+
+  #footer .h-list li {
+    width: 100% !important;
+    margin: 0 0 1em !important;
+  }
+
+  /* keep wide media inside the frame */
+  img,
+  svg,
+  iframe,
+  video {
+    max-width: 100%;
+  }
+}
