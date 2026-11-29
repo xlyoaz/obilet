@@ -180,7 +180,7 @@ while the funnel pages stay mobile-width by design.
 
 ```bash
 cd obilet-app
-cp .env.example .env   # or reuse the Neon URL from Vercel
+# cp .env.example .env   # or reuse the Neon URL from Vercel
 npm install
 npm run db:push && npm run db:seed
 npm run dev            # http://localhost:3000
