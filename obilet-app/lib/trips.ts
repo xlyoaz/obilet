@@ -236,8 +236,16 @@ async function seedTrips(params: SearchRequest): Promise<TripDto[]> {
 }
 
 export async function searchTrips(params: SearchRequest): Promise<{ trips: TripDto[]; source: TripSource; cachedAt: string }> {
-  const live = await fetchLive(params);
-  const trips = live ?? (await seedTrips(params));
+  let live: TripDto[] | null = null;
+  let trips: TripDto[] = [];
+  try {
+    live = await fetchLive(params);
+    trips = live ?? (await seedTrips(params));
+  } catch (err) {
+    // A cold or unreachable database must not 500 the results page; the
+    // client shows its empty state instead of a broken view.
+    console.error('[trips] search failed', (err as Error).message);
+  }
   return {
     trips,
     source: (live ? 'live' : 'seed') as TripSource,
