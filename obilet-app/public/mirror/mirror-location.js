@@ -260,6 +260,24 @@
     initLocationPicker('destination');
     initDesktopDay();
     initSearch();
+    redirectMobileVisitor();
+  }
+
+  /**
+   * The mobile home normally routes to `/seferler/<o>-<d>/<date>`, which the
+   * middleware rewrites to the mobile list. An older bundle sent phones here
+   * instead, where they got the 1000px desktop layout, so forward them on.
+   * Only for the list page: the home page is shared with the mobile shell.
+   */
+  function redirectMobileVisitor() {
+    if (isMobile || !/\/sefer\.html$/.test(window.location.pathname)) return;
+    if (!/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(navigator.userAgent)) return;
+    var q = new URLSearchParams(window.location.search);
+    var o = q.get('o');
+    var d = q.get('d');
+    var date = q.get('date');
+    if (!o || !d || !date) return;
+    window.location.replace('/seferler/' + encodeURIComponent(o) + '-' + encodeURIComponent(d) + '/' + date);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

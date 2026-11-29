@@ -109,6 +109,9 @@ function totp(secret) {
   return String(code % 1_000_000).padStart(6, '0');
 }
 
+const MOBILE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
 const today = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Istanbul',
   year: 'numeric',
@@ -302,6 +305,20 @@ async function main() {
 
   // The 3-D Secure card is its own surface (a bank-app style validation sheet);
   // assert it renders with obilet branding and no leftover shop branding.
+  // The mobile home posts to /seferler/<o>-<d>/<date>, which the middleware
+  // rewrites to the mobile list. Guard the whole handoff: handler present,
+  // target served, and the desktop list able to forward a phone that lands on it.
+  const mobileHome = await fetch(`${BASE}/`, { headers: { 'user-agent': MOBILE_UA } });
+  const mhtml = await mobileHome.text();
+  check('mobile home ships the search handler', /mirror-location\.js/.test(mhtml));
+  const locJs = await fetch(`${BASE}/mirror/mirror-location.js`);
+  check('search handler targets /seferler/', /\/seferler\//.test(await locJs.text()));
+  const deep = await fetch(`${BASE}/seferler/349-356/2026-12-01`, { headers: { 'user-agent': MOBILE_UA } });
+  check('mobile journey URL is served', deep.status === 200);
+  const desktopList = await fetch(`${BASE}/mirror/sefer.html?o=349&d=356&date=2026-12-01`);
+  const dhtml = await desktopList.text();
+  check('desktop list loads the redirect guard', /mirror-location\.js/.test(dhtml));
+
   const tdsPage = await fetch(`${BASE}/3dsecure`);
   const thtml = await tdsPage.text();
   check('3ds page renders', tdsPage.status === 200);
