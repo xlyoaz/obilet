@@ -22,7 +22,13 @@ export async function GET() {
     db = false;
     // Surfaced so a broken deployment (bad URL, suspended branch, missing
     // client) is diagnosable from the probe instead of a bare `db:false`.
-    error = (err as Error).message.split('\n').slice(0, 3).join(' | ').slice(0, 400);
+    error = (err as Error).message
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 4)
+      .join(' | ')
+      .slice(0, 500);
   }
   return json({
     ok: db,
@@ -32,6 +38,7 @@ export async function GET() {
     counts,
     error,
     hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
+    hasObiletToken: Boolean(process.env.OBILET_API_TOKEN),
     telegram: telegramEnabled(),
     now: new Date().toISOString(),
   });
