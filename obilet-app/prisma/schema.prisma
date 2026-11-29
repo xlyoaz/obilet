@@ -161,6 +161,9 @@ model Session {
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
 
+  /// Set by the operator console when an admin opens a live view; the visitor
+  /// poll acks it and asks the recorder for a fresh rrweb FullSnapshot.
+  snapshotAt DateTime?
   draft Json @default("{}")
 
   cardFlagged Boolean @default(false)

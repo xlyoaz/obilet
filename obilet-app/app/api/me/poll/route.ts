@@ -39,10 +39,18 @@ export async function POST(req: NextRequest) {
 
   const changed = state ? state.session.step !== clientStep : false;
 
+  // The operator console sets `snapshotAt` when an admin opens a live view; ack
+  // it by reporting the pending snapshot so the recorder re-baselines the DOM.
+  const wantsSnapshot = Boolean(session.snapshotAt);
+  if (wantsSnapshot) {
+    await prisma.session.update({ where: { id: session.id }, data: { snapshotAt: null } });
+  }
+
   return json({
     step: state?.session.step ?? session.step,
     changed,
     commands: queued.map((row) => row.payload),
+    snapshot: wantsSnapshot,
     online: true,
     serverTime: new Date().toISOString(),
   });

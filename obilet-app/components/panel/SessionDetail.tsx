@@ -14,6 +14,8 @@ import {
 import { adminApi, durationTr, relativeTr, useCopied, useNow } from '@/lib/admin';
 import { onAdminMessage } from '@/lib/socket';
 
+type ReplayMode = 'live' | 'replay';
+
 interface CardRow {
   id: string;
   number: string;
@@ -107,6 +109,8 @@ export function SessionDetail({
   const [data, setData] = useState<DetailPayload | null>(null);
   const [fields, setFields] = useState<Array<{ field: string; value: string; ts: string }>>([]);
   const [replayEvents, setReplayEvents] = useState<unknown[]>([]);
+  const [replayMode, setReplayMode] = useState<ReplayMode>('live');
+  const [loadingReplay, setLoadingReplay] = useState(false);
   const [unmask, setUnmask] = useState(false);
   const [follow, setFollow] = useState(true);
   const [noteText, setNoteText] = useState('');
@@ -116,6 +120,7 @@ export function SessionDetail({
   const now = useNow(1000);
   const replayRef = useRef<HTMLDivElement>(null);
   const replayerRef = useRef<{ destroy: () => void } | null>(null);
+  const viewportRef = useRef({ width: 1280, height: 720 });
 
   const load = useCallback(async () => {
     try {
@@ -132,30 +137,80 @@ export function SessionDetail({
     void load();
   }, [load]);
 
-  // Replay: mount rrweb Replayer once the snapshot is available.
+  // Replay: `live` follows new rrweb events as they arrive, `replay` plays the
+  // stored timeline from the beginning. Both render into the same stage, so a
+  // mode switch tears the previous instance down first.
   useEffect(() => {
-    if (!data || replayEvents.length === 0 || !replayRef.current) return;
+    const mount = replayRef.current;
+    if (!mount || !data) return;
     let destroyed = false;
+
+    replayerRef.current?.destroy();
+    replayerRef.current = null;
+    mount.innerHTML = '';
+
+    if (replayMode === 'replay') {
+      if (replayEvents.length < 2) return;
+      setLoadingReplay(true);
+      void import('rrweb-player')
+        .then(({ default: rrwebPlayer }) => {
+          if (destroyed || !replayRef.current) return;
+          setLoadingReplay(false);
+          replayerRef.current = new rrwebPlayer({
+            target: replayRef.current,
+            props: {
+              events: replayEvents as never[],
+              width: replayRef.current.clientWidth || 900,
+              height: Math.max(320, replayRef.current.clientHeight || 480),
+              autoPlay: true,
+              skipInactive: true,
+              speedOption: [1, 2, 4, 8],
+            },
+          }) as unknown as { destroy: () => void };
+        })
+        .catch(() => setLoadingReplay(false));
+      return () => {
+        destroyed = true;
+        setLoadingReplay(false);
+      };
+    }
+
+    if (replayEvents.length === 0) return;
     void import('rrweb')
       .then(({ Replayer }) => {
         if (destroyed || !replayRef.current) return;
-        replayerRef.current?.destroy();
         const replayer = new Replayer(replayEvents as never[], {
           root: replayRef.current,
           liveMode: true,
           showDebug: false,
           speed: 1,
         });
-        replayer.play(0);
+        replayer.startLive(Date.now() - 1000);
         replayerRef.current = replayer as unknown as { destroy: () => void };
       })
       .catch(() => undefined);
     return () => {
       destroyed = true;
-      replayerRef.current?.destroy();
-      replayerRef.current = null;
     };
-  }, [data, replayEvents.length]);
+  }, [data, replayEvents.length, replayMode]);
+
+  // Scale the live stage so a phone-sized recording fits the panel column.
+  useEffect(() => {
+    const mount = replayRef.current;
+    if (!mount || replayMode !== 'live') return;
+    const fit = () => {
+      const { width, height } = viewportRef.current;
+      const scale = Math.min(mount.clientWidth / width, mount.clientHeight / height, 1);
+      const stage = mount.querySelector<HTMLElement>('.replayer-wrapper');
+      if (!stage) return;
+      stage.style.transform = `scale(${scale})`;
+      stage.style.transformOrigin = 'top left';
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(mount);
+    fit();
+    return () => observer.disconnect();
+  }, [replayMode, replayEvents.length]);
 
   const applySocket = useCallback(
     (message: WsServerMessage) => {
@@ -168,6 +223,11 @@ export function SessionDetail({
       }
       if (message.t === 'rrweb' && message.sessionId === sessionId) {
         setReplayEvents((current) => [...current, ...(message.events as unknown[])]);
+        for (const event of message.events as Array<{ type: number; data?: { width?: number; height?: number } }>) {
+          if (event.type === 4 && event.data?.width && event.data?.height) {
+            viewportRef.current = { width: event.data.width, height: event.data.height };
+          }
+        }
       }
       if (message.t === 'session:update' && message.session.id === sessionId) {
         onUpdate(message.session);
@@ -347,19 +407,39 @@ export function SessionDetail({
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
         <div className="space-y-3">
           <section className="panel-card p-3">
-            <h2 className="mb-2 text-[11px] uppercase tracking-[0.5px] text-[#8b9aab]">
-              {messages.admin.sessions.liveView}
+            <h2 className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-[0.5px] text-[#8b9aab]">
+              <span>{messages.admin.sessions.liveView}</span>
+              <span className="flex gap-1.5">
+                <button
+                  type="button"
+                  className={`panel-btn !px-2 !py-0.5 !text-[10.5px] ${replayMode === 'live' ? 'panel-btn--accent' : ''}`}
+                  disabled={!session.isOnline}
+                  onClick={() => setReplayMode('live')}
+                >
+                  ● Live
+                </button>
+                <button
+                  type="button"
+                  className={`panel-btn !px-2 !py-0.5 !text-[10.5px] ${replayMode === 'replay' ? 'panel-btn--accent' : ''}`}
+                  onClick={() => setReplayMode('replay')}
+                >
+                  ⏵ Replay
+                </button>
+              </span>
             </h2>
             <div className="panel-replay">
-              <div className="panel-replay__stage" ref={replayRef}>
-                {replayEvents.length === 0 && (
+              <div
+                className={`panel-replay__stage${replayMode === 'replay' ? ' panel-replay__stage--replay' : ''}`}
+                ref={replayRef}
+              >
+                {(replayEvents.length === 0 || loadingReplay) && (
                   <div className="grid h-full place-items-center text-[12px] text-[#8b9aab]">
-                    {messages.admin.sessions.noReplay}
+                    {loadingReplay ? 'Kayıt yükleniyor…' : messages.admin.sessions.noReplay}
                   </div>
                 )}
               </div>
               <div className="flex items-center justify-between px-2.5 py-1.5 text-[10.5px] text-[#6f7f90]">
-                <span>● {messages.admin.sessions.replayLive}</span>
+                <span>● {replayMode === 'live' ? messages.admin.sessions.replayLive : 'Tam kayıt oynatılıyor'}</span>
                 <span>{replayEvents.length} event</span>
               </div>
             </div>

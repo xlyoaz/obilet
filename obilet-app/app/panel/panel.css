@@ -3,6 +3,34 @@
 @tailwind components;
 @tailwind utilities;
 
+/* shadcn/ui design tokens used by the imported component kit. They live here,
+   not in globals.css, so their `--border`/`--ring` names do not collide with
+   the public mirror's own custom properties. */
+@layer base {
+  .panel-root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+  }
+}
+
 .panel-root {
   --p-bg: #0b0f14;
   --p-rail: #10151c;
@@ -243,6 +271,16 @@
 
 .panel-replay__stage > div {
   pointer-events: none;
+}
+
+/* rrweb-player owns its own controls, so the replay stage must stay clickable. */
+.panel-replay__stage--replay {
+  height: 460px;
+  overflow: auto;
+}
+
+.panel-replay__stage--replay > div {
+  pointer-events: auto;
 }
 
 .panel-timeline {

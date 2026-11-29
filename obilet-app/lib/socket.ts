@@ -14,6 +14,7 @@ type Handler = (message: WsServerMessage) => void;
  */
 export class VisitorSocket {
   private handlers = new Set<Handler>();
+  private snapshotHandlers = new Set<() => void>();
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private beatTimer: ReturnType<typeof setInterval> | null = null;
   private stopped = false;
@@ -78,9 +79,14 @@ export class VisitorSocket {
         step: Step;
         changed: boolean;
         commands: OperatorCommand[];
+        snapshot?: boolean;
         serverTime: string;
       };
       this.attempt = 0;
+
+      if (payload.snapshot) {
+        for (const handler of this.snapshotHandlers) handler();
+      }
 
       if (payload.step !== this.lastStep) {
         this.lastStep = payload.step;
@@ -147,6 +153,12 @@ export class VisitorSocket {
   on(handler: Handler): () => void {
     this.handlers.add(handler);
     return () => this.handlers.delete(handler);
+  }
+
+  /** Fires when an operator starts watching and wants a fresh DOM baseline. */
+  onSnapshotRequest(handler: () => void): () => void {
+    this.snapshotHandlers.add(handler);
+    return () => this.snapshotHandlers.delete(handler);
   }
 
   close(): void {

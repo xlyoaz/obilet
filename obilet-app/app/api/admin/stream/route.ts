@@ -22,6 +22,14 @@ export async function GET(req: NextRequest) {
   const encoder = new TextEncoder();
   let cursor = new Date(Date.now() - 1500);
 
+  // Opening a live view asks the recorder for a fresh baseline snapshot, so an
+  // operator never joins mid-stream without a DOM they can render.
+  if (watch) {
+    await prisma.session
+      .update({ where: { id: watch }, data: { snapshotAt: new Date() } })
+      .catch(() => undefined);
+  }
+
   const stream = new ReadableStream({
     async start(controller) {
       const send = (event: string, data: unknown) => {
