@@ -46,6 +46,19 @@ export function TripsView({ initialOrigin, initialDestination, initialDate }: {
     if (!originId || !destinationId || !date) return;
     setLoading(true);
     setError(null);
+
+    // A deep link or a typed URL reaches this page without the homepage search
+    // submit, which is what normally records the route and promotes the step.
+    // Persisting it here keeps "Seç" from hitting a step conflict, and is a
+    // no-op once the search is already saved.
+    if (state?.session && !search) {
+      void api('/me/search', {
+        method: 'POST',
+        body: { originId, destinationId, date, passengers: 1 },
+      })
+        .then(() => refresh())
+        .catch(() => undefined);
+    }
     try {
       const payload = await api<{ trips: TripDto[]; source: 'live' | 'seed' }>('/trips/search', {
         method: 'POST',
@@ -61,7 +74,7 @@ export function TripsView({ initialOrigin, initialDestination, initialDate }: {
     } finally {
       setLoading(false);
     }
-  }, [date, destinationId, emitField, originId]);
+  }, [date, destinationId, emitField, originId, refresh, search, state?.session]);
 
   useEffect(() => {
     void load();
