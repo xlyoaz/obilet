@@ -171,6 +171,7 @@ export function SmsView() {
                 }}
                 className={`obsms__box${error || shake ? ' obsms__box--error' : ''}`}
                 inputMode="numeric"
+                data-mask
                 autoComplete={index === 0 ? 'one-time-code' : 'off'}
                 maxLength={CODE_LENGTH}
                 value={digit}

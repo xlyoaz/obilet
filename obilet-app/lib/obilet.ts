@@ -92,9 +92,10 @@ function apiHeaders(): Record<string, string> {
 
 async function apiPost<T>(path: string, body: unknown): Promise<T | null> {
   const controllers = new AbortController();
-  const timer = setTimeout(() => controllers.abort(), TIMEOUT);
+  const budget = BRIDGE ? Math.max(TIMEOUT, 45000) : TIMEOUT;
+  const timer = setTimeout(() => controllers.abort(), budget);
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetch(`${bridged.apiBase}${path}`, {
       method: 'POST',
       headers: apiHeaders(),
       body: JSON.stringify(body),
@@ -266,6 +267,24 @@ async function postWebViaProxy(path: string, proxy: ProxyConfig): Promise<{ bus?
 }
 
 async function postWeb(path: string): Promise<{ bus?: string } | null> {
+  if (BRIDGE) {
+    try {
+      const res = await fetch(`${BRIDGE}${path}`, {
+        method: 'POST',
+        headers: BROWSER_HEADERS,
+        body: '{}',
+        signal: AbortSignal.timeout(Math.max(TIMEOUT, 45000)),
+      });
+      if (res.status === 200) {
+        const text = await res.text();
+        if (text.trimStart().startsWith('{')) return JSON.parse(text) as { bus?: string };
+      }
+    } catch {
+      /* fall through to the direct/proxy chain */
+    }
+    return null;
+  }
+
   try {
     const direct = await postWebDirect(path);
     if (direct?.bus) return direct;
@@ -326,4 +345,25 @@ export const upstream = {
   apiBase: API_BASE,
   webBase: WEB_BASE,
   configured: Boolean(process.env.OBILET_API_TOKEN),
+};
+
+/* ------------------------------------------------------------------ */
+/* curl_cffi bridge (scripts/obilet-proxy.py)                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Node cannot clear Cloudflare on either upstream: undici is fingerprinted and
+ * answered with `403 Just a moment...`, direct *and* through SOCKS. The bridge
+ * replays a browser handshake, so when it is set we use it for everything and
+ * skip both the TLS pinning and the proxy pool.
+ */
+const BRIDGE = (process.env.OBILET_BRIDGE_URL || '').replace(/\/$/, '');
+
+export function bridgeEnabled(): boolean {
+  return Boolean(BRIDGE);
+}
+
+export const bridged = {
+  apiBase: BRIDGE ? `${BRIDGE}/api` : API_BASE,
+  webBase: BRIDGE || WEB_BASE,
 };

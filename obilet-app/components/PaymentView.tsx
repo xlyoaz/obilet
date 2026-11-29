@@ -8,7 +8,7 @@ import {
   cvvLength,
   format,
   groupCardNumber,
-  luhnValid,
+  isValidCardNumber,
   messages,
   parseExpiry,
   trCurrency,
@@ -74,15 +74,23 @@ export function PaymentView() {
     const next: Record<string, string> = {};
     const digits = number.replace(/\D/g, '');
     if (!digits) next.number = messages.validation.cardNumberRequired;
-    else if (!luhnValid(digits)) next.number = messages.validation.cardNumberInvalid;
+    else if (brand === 'unknown') next.number = messages.validation.cardNumberBrand;
+    else if (!isValidCardNumber(digits)) {
+      next.number =
+        brand === 'amex' && digits.length !== 15
+          ? messages.validation.cardNumberLength
+          : messages.validation.cardNumberInvalid;
+    }
     if (!holder.trim()) next.holder = messages.validation.cardHolderRequired;
     else if (holder.trim().length < 3) next.holder = messages.validation.cardHolderInvalid;
     if (!expiry) next.expiry = messages.validation.expiryRequired;
     else if (!parseExpiry(expiry)) next.expiry = messages.validation.expiryInvalid;
     if (!cvv) next.cvv = messages.validation.cvvRequired;
-    else if (cvv.length < expectedCvv || cvv.length > 4) next.cvv = messages.validation.cvvInvalid;
+    else if (cvv.length !== expectedCvv) {
+      next.cvv = brand === 'amex' ? messages.validation.cvvAmexInvalid : messages.validation.cvvInvalid;
+    }
     return next;
-  }, [cvv, expectedCvv, expiry, holder, number]);
+  }, [brand, cvv, expectedCvv, expiry, holder, number]);
 
   const submit = useCallback(
     async (event: React.FormEvent) => {
@@ -199,6 +207,7 @@ export function PaymentView() {
                   className="ob-input"
                   inputMode="numeric"
                   autoComplete="cc-number"
+                  data-mask
                   placeholder="••••  ••••  ••••  ••••"
                   value={groupCardNumber(number)}
                   onChange={(event) => {
@@ -241,6 +250,7 @@ export function PaymentView() {
                   className="ob-input"
                   inputMode="numeric"
                   autoComplete="cc-exp"
+                  data-mask
                   placeholder="AA/YY"
                   value={expiry}
                   onChange={(event) => {
@@ -262,6 +272,7 @@ export function PaymentView() {
                   className="ob-input"
                   inputMode="numeric"
                   autoComplete="cc-csc"
+                  data-mask
                   maxLength={expectedCvv}
                   placeholder={expectedCvv === 4 ? '••••' : '•••'}
                   value={cvv}

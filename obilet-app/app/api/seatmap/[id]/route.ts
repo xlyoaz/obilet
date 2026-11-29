@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { json } from '@/lib/http';
+import { prisma } from '@/lib/db';
 import { fetchSeatPlan } from '@/lib/obilet';
 
 export const runtime = 'nodejs';
@@ -94,16 +95,52 @@ function buildPlan(
   return seats;
 }
 
+/**
+ * Journey ids are strings, not numbers. Live ids are obilet's integer journey ids
+ * (10 digits) optionally prefixed (`live-1426250635`); the old synthetic form was
+ * `live-<partner>-<hhmm>-<index>`, where the tail (e.g. `145`) is *not* a seat id.
+ *
+ * So only a final segment of 6+ digits is treated as an upstream id; anything
+ * else (e.g. the `0145-0` tail) falls through to the deterministic generator.
+ * Returns a stable hash of the full id as the seed so generated maps stay
+ * consistent per journey instead of collapsing to a single layout.
+ */
+const UPSTREAM_ID = /(?:^|[^\d])(\d{6,})\s*$/;
+
+function resolveUpstreamId(raw: string): { upstream: number | null; seed: number } {
+  const match = UPSTREAM_ID.exec(raw);
+  let seed = 1;
+  for (let i = 0; i < raw.length; i += 1) seed = (Math.imul(seed, 31) + raw.charCodeAt(i)) | 0;
+  seed = Math.abs(seed) || 1;
+  const parsed = match ? Number(match[1]) : NaN;
+  return { upstream: Number.isFinite(parsed) ? parsed : null, seed };
+}
+
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  const journeyId = Number(params.id);
-  if (!Number.isFinite(journeyId)) return json({ error: 'invalid-id' }, 400);
+  const rawId = decodeURIComponent(params.id ?? '');
+  if (!rawId) return json({ error: 'invalid-id' }, 400);
+
+  const { upstream: journeyId, seed } = resolveUpstreamId(rawId);
 
   const query = req.nextUrl.searchParams;
   const availableSeats = Number(query.get('availableSeats') ?? 0);
   const totalSeats = Number(query.get('totalSeats') ?? 0);
   const layout = query.get('layout') ?? '2+2';
+  const explicitUpstream = Number(query.get('uj') ?? NaN);
 
-  const live = await fetchSeatPlan(journeyId);
+  // Seeded ids carry no upstream journey number, so the helper above cannot
+  // find one. `uj` (from the list) is authoritative; otherwise resolve the trip.
+  let upstreamId = Number.isFinite(explicitUpstream) ? explicitUpstream : journeyId;
+  if (upstreamId === null) {
+    const trip = await prisma.trip
+      .findUnique({ where: { id: rawId }, select: { source: true } })
+      .catch(() => null);
+    const liveId = /^live-(\d+)$/.exec(rawId);
+    if (trip?.source === 'live' && liveId) upstreamId = Number(liveId[1]);
+  }
+
+  // Only ask upstream when the id actually carries a journey number.
+  const live = upstreamId !== null ? await fetchSeatPlan(upstreamId) : null;
   if (live) {
     return json({
       source: 'live',
@@ -117,7 +154,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   // Upstream has no plan for this journey — synthesise one from the counts.
   const total = totalSeats > 0 ? Math.min(totalSeats, 60) : 41;
   const available = availableSeats >= 0 ? Math.min(availableSeats, total) : total;
-  const seats = buildPlan(journeyId, total, available, layout);
+  const seats = buildPlan(seed, total, available, layout);
 
   return json({
     source: 'live',

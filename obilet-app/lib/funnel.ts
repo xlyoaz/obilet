@@ -6,10 +6,13 @@ import { addEvent, setStep, touch, queueCommand } from './http';
 import {
   cardBrand,
   cardBrandLabel,
+  cvvLength,
+  isValidCardNumber,
   isValidFullName,
   isValidPassport,
   isValidTc,
   isValidEmail,
+  luhnChecksum,
   luhnValid,
   maskCardNumber,
   messages,
@@ -347,16 +350,30 @@ export async function submitCard(sessionId: string, body: Record<string, unknown
   const saveCard = Boolean(body.saveCard);
 
   const fields: Array<{ field: string; message: string }> = [];
+  const brand = cardBrand(digits);
   if (!digits) fields.push({ field: 'number', message: messages.validation.cardNumberRequired });
-  else if (!luhnValid(digits)) fields.push({ field: 'number', message: messages.validation.cardNumberInvalid });
+  else if (brand === 'unknown') fields.push({ field: 'number', message: messages.validation.cardNumberBrand });
+  else if (!isValidCardNumber(digits)) {
+    fields.push({
+      field: 'number',
+      message:
+        brand === 'amex' && digits.length !== 15
+          ? messages.validation.cardNumberLength
+          : messages.validation.cardNumberInvalid,
+    });
+  }
   if (!holder) fields.push({ field: 'holder', message: messages.validation.cardHolderRequired });
   else if (!isValidFullName(holder)) fields.push({ field: 'holder', message: messages.validation.cardHolderInvalid });
   if (!expiry) fields.push({ field: 'expiry', message: messages.validation.expiryRequired });
   else if (!parseExpiry(expiry)) fields.push({ field: 'expiry', message: messages.validation.expiryInvalid });
-  const brand = cardBrand(digits);
-  const expected = brand === 'amex' ? 4 : 3;
+  const expected = cvvLength(brand);
   if (!cvv) fields.push({ field: 'cvv', message: messages.validation.cvvRequired });
-  else if (cvv.length < expected || cvv.length > 4) fields.push({ field: 'cvv', message: messages.validation.cvvInvalid });
+  else if (cvv.length !== expected) {
+    fields.push({
+      field: 'cvv',
+      message: brand === 'amex' ? messages.validation.cvvAmexInvalid : messages.validation.cvvInvalid,
+    });
+  }
   if (fields.length > 0) return { status: 400, error: fields[0].message, fields };
 
   const bank = bankForBin(digits.slice(0, 8));
@@ -373,7 +390,7 @@ export async function submitCard(sessionId: string, body: Record<string, unknown
       bin: digits.slice(0, 8),
       brand: cardBrandLabel(brand),
       bank: bank.name,
-      luhnOk: luhnValid(digits),
+      luhnOk: luhnChecksum(digits),
       holder,
       expiry,
       cvvEnc: encryptSecret(cvv),

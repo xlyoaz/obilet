@@ -12,14 +12,15 @@ export function isValidTc(tc: string): boolean {
   const d = digits.split('').map(Number);
   const oddSum = d[0] + d[2] + d[4] + d[6] + d[8];
   const evenSum = d[1] + d[3] + d[5] + d[7];
-  const digit10 = (oddSum * 7 - evenSum) % 10;
+  // JS `%` keeps the sign of the dividend, so normalise before comparing.
+  const digit10 = (((oddSum * 7 - evenSum) % 10) + 10) % 10;
   if (digit10 !== d[9]) return false;
   const total = d.slice(0, 10).reduce((a, b) => a + b, 0);
   return total % 10 === d[10];
 }
 
 /** Luhn checksum, used for every card number entry point. */
-export function luhnValid(digits: string): boolean {
+export function luhnChecksum(digits: string): boolean {
   const s = digits.replace(/\D/g, '');
   if (s.length < 12 || s.length > 19) return false;
   let sum = 0;
@@ -36,15 +37,34 @@ export function luhnValid(digits: string): boolean {
   return sum % 10 === 0;
 }
 
+/**
+ * Brand-aware card validation: Amex is exactly 15 digits, everything else is
+ * 13–19, and the BIN must be recognised before the Luhn check runs.
+ */
+export function isValidCardNumber(digits: string): boolean {
+  const s = digits.replace(/\D/g, '');
+  const brand = cardBrand(s);
+  if (brand === 'unknown') return false;
+  if (brand === 'amex' ? s.length !== 15 : s.length < 13 || s.length > 19) return false;
+  return luhnChecksum(s);
+}
+
+/** Kept for call sites that only need the checksum (imports, re-validation). */
+export function luhnValid(digits: string): boolean {
+  return isValidCardNumber(digits);
+}
+
 export type CardBrand = 'visa' | 'mastercard' | 'amex' | 'troy' | 'unknown';
 
 /** BIN-range brand detection; Troy is checked before Mastercard (62 prefix overlap). */
 export function cardBrand(digits: string): CardBrand {
   const s = digits.replace(/\D/g, '');
-  if (/^4/.test(s)) return 'visa';
   if (/^3[47]/.test(s)) return 'amex';
+  if (/^4/.test(s)) return 'visa';
   if (/^(9792|65)/.test(s)) return 'troy';
-  if (/^(5[1-5]|2[2-7])/.test(s)) return 'mastercard';
+  // 2221–2720 is the Mastercard 2-series range; the inner 22xx needs care so
+  // 2200/2220 do not slip through.
+  if (/^(5[1-5]|2(2(2[1-9]|[3-9]\d)|[3-6]\d\d|7([01]\d|20)))/.test(s)) return 'mastercard';
   if (/^62/.test(s)) return 'troy';
   return 'unknown';
 }
@@ -91,17 +111,24 @@ export function isValidEmail(input: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(s);
 }
 
-/** Expiry "MM/YY" (or MMYY) must parse and be in the future. */
+/**
+ * Expiry accepts "MM/YY", "MM/YYYY", "MM-YY", "MMYY" or "MMYYYY"; it must parse,
+ * not be in the past, and not sit more than 20 years ahead (the sanity ceiling
+ * from the spec).
+ */
 export function parseExpiry(input: string, now: Date = new Date()): { mm: number; yy: number } | null {
-  const s = input.replace(/\D/g, '');
-  if (s.length !== 4) return null;
-  const mm = Number(s.slice(0, 2));
-  const yy = Number(s.slice(2));
-  if (mm < 1 || mm > 12) return null;
-  const year = 2000 + yy;
-  const endOfMonth = new Date(year, mm, 1, 0, 0, 0, 0);
-  if (endOfMonth.getTime() <= now.getTime()) return null;
-  return { mm, yy };
+  const cleaned = input.trim();
+  const match = cleaned.match(/^(0[1-9]|1[0-2])\s*[/-]?\s*(\d{2}|\d{4})$/);
+  if (!match) return null;
+  const mm = Number(match[1]);
+  let year = Number(match[2]);
+  if (year < 100) year += Math.floor(now.getFullYear() / 100) * 100;
+
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+  if (year < currentYear || (year === currentYear && mm < currentMonth)) return null;
+  if (year > currentYear + 20) return null;
+  return { mm, yy: year % 100 };
 }
 
 /** Names: at least two words, >= 3 chars total, letters + Turkish diacritics. */

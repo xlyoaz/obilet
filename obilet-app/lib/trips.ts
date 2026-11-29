@@ -1,4 +1,5 @@
 import { prisma } from './db';
+import { fetchJourneys, type RawJourney } from './obilet';
 import type { OperatorDto, TripDto, TripSource } from './shared';
 
 interface SearchParams {
@@ -27,55 +28,107 @@ function toOperatorDto(op: {
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* live journey fetch                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * obilet's API is not a plain JSON endpoint: every call carries a
+ * `device-session` obtained from `/client/getsession`, and the envelope is
+ * `{ status: 'Success' | 'Failure', data }`. Posting a flat body without a
+ * session is answered with `Failure`, which is what made live search dead.
+ */
+interface DeviceSession {
+  'session-id': string;
+  'device-id': string;
+}
+
+let deviceCache: { ds: DeviceSession; at: number } | null = null;
+
+function apiBase(): string {
+  return (process.env.OBILET_API_URL || 'https://v2-api.obilet.com/api').replace(/\/$/, '');
+}
+
+async function apiPost<T>(path: string, body: unknown, signal: AbortSignal): Promise<T | null> {
+  const res = await fetch(`${apiBase()}${path}`, {
+    method: 'POST',
+    signal,
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      authorization: `Basic ${process.env.OBILET_API_TOKEN}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return null;
+  const envelope = (await res.json()) as { status?: string; data?: T } | null;
+  if (envelope?.status !== 'Success') return null;
+  return (envelope.data ?? null) as T | null;
+}
+
+async function deviceSession(signal: AbortSignal, force = false): Promise<DeviceSession | null> {
+  if (!force && deviceCache && Date.now() - deviceCache.at < 6 * 3600 * 1000) return deviceCache.ds;
+  const ds = await apiPost<DeviceSession>(
+    '/client/getsession',
+    {
+      type: 1,
+      connection: { 'ip-address': '165.114.41.21', port: '5117' },
+      browser: { name: 'Chrome', version: '120.0.0.0' },
+    },
+    signal,
+  );
+  if (!ds?.['session-id']) return null;
+  deviceCache = { ds, at: Date.now() };
+  return ds;
+}
+
 /**
  * Live proxy to obilet's public journey endpoint. When the upstream is slow,
  * blocked or unconfigured we return null and the caller falls back to Postgres
  * so the demo can never show an empty list.
+ *
+ * The request body is kebab-case and the departure date carries a time
+ * (`YYYY-MM-DDT00:00:00`); times and prices live under the nested `journey`
+ * object of each row, not at the top level.
  */
 async function fetchLive(params: SearchParams): Promise<TripDto[] | null> {
   if (!process.env.OBILET_API_TOKEN) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), Number(process.env.OBILET_TIMEOUT_MS || 6000));
   try {
     const origin = await prisma.city.findUnique({ where: { id: params.originId } });
     const destination = await prisma.city.findUnique({ where: { id: params.destinationId } });
     if (!origin || !destination) return null;
 
-    const apiUrl = process.env.OBILET_API_URL || 'https://v2-api.obilet.com/api';
-    const res = await fetch(`${apiUrl}/journey/getbusjourneys`, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Basic ${process.env.OBILET_API_TOKEN}`,
-      },
-      body: JSON.stringify({
-        originId: Number(params.originId),
-        destinationId: Number(params.destinationId),
-        departureDate: params.date,
-        currency: 'TL',
-        language: 'tr-TR',
-      }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: Array<Record<string, unknown>> } | null;
-    const rows = json?.data;
+    const rows = await fetchJourneys(
+      Number(params.originId),
+      Number(params.destinationId),
+      params.date,
+    );
     if (!Array.isArray(rows) || rows.length === 0) return null;
 
-    return rows.map((row, index) => {
-      const partner = String(row['partner-name'] ?? row.partnerName ?? 'Firma');
-      const partnerId = String(row['partner-id'] ?? row.partnerId ?? index);
-      const journey = (row['journey'] ?? {}) as Record<string, unknown>;
-      const dep = String(row['departure'] ?? journey['departure'] ?? '00:00');
-      const arr = String(row['arrival'] ?? journey['arrival'] ?? '00:00');
-      const price = Number(row['price'] ?? row['internet-price'] ?? 0) || 450;
-      const available = Number(row['available-seats'] ?? row['availableSeats'] ?? 20);
-      const total = Number(row['total-seats'] ?? row['totalSeats'] ?? 46);
-      const sold = Number(row['sold-seats'] ?? 0) || Math.max(0, total - available);
-      const departureAt = new Date(`${params.date}T${dep.padStart(5, '0')}:00+03:00`);
-      const durationMinutes = Math.max(60, Math.round((new Date(`${params.date}T${arr.padStart(5, '0')}:00+03:00`).getTime() - departureAt.getTime()) / 60000));
+    const mapped = rows.map((row, index) => {
+      const journey = row.journey ?? ({} as RawJourney['journey']);
+      const partner = String(row['partner-name'] ?? 'Firma');
+      const partnerId = String(row['partner-id'] ?? index);
+      // Departure carries a full ISO timestamp even though the date was pinned.
+      const depIso = String(journey.departure ?? '');
+      const dep = depIso.slice(11, 16) || '00:00';
+      const arrivalIso = String(journey.arrival ?? '');
+      const arr = arrivalIso.slice(11, 16) || '00:00';
+      const price = Number(journey['internet-price'] ?? journey['original-price'] ?? 0);
+      const available = Number(row['available-seats'] ?? 0);
+      const total = Number(row['total-seats'] ?? 46);
+      const sold = Math.max(0, total - available);
+      const departureAt = depIso ? new Date(depIso) : new Date(`${params.date}T${dep}:00+03:00`);
+      const arrivalAt = arrivalIso ? new Date(arrivalIso) : new Date(`${params.date}T${arr}:00+03:00`);
+      const durationMinutes = Math.max(
+        60,
+        Math.round((arrivalAt.getTime() - departureAt.getTime()) / 60000),
+      );
+      const journeyId = row.id !== undefined && row.id !== null ? String(row.id) : '';
       return {
-        id: `live-${partnerId}-${dep.replace(':', '')}-${index}`,
+        // Keep the real obilet journey id in the display id; `-145`-style suffixes
+        // are not valid seat-map ids, the upstream only accepts the number.
+        id: journeyId ? `live-${journeyId}` : `live-${partnerId}-${dep.replace(':', '')}-${index}`,
         source: 'live' as TripSource,
         operator: {
           id: partnerId,
@@ -86,8 +139,8 @@ async function fetchLive(params: SearchParams): Promise<TripDto[] | null> {
           amenities: ['Wi-Fi', 'Prize'],
           layout: '2+2' as const,
         },
-        origin: { id: origin.id, name: origin.name, station: String(row['origin-station'] ?? `${origin.name} Otogarı`) },
-        destination: { id: destination.id, name: destination.name, station: String(row['destination-station'] ?? `${destination.name} Otogarı`) },
+        origin: { id: origin.id, name: origin.name, station: String(journey.origin ?? `${origin.name} Otogarı`) },
+        destination: { id: destination.id, name: destination.name, station: String(journey.destination ?? `${destination.name} Otogarı`) },
         departureAt: departureAt.toISOString(),
         arrivalAt: new Date(departureAt.getTime() + durationMinutes * 60000).toISOString(),
         durationMinutes,
@@ -100,11 +153,14 @@ async function fetchLive(params: SearchParams): Promise<TripDto[] | null> {
         services: ['Wi-Fi', 'Prize', 'Servis'],
       };
     });
+
+    // obilet keeps already-departed buses for today; drop them so a live
+    // search is never padded with journeys that can no longer be boarded.
+    const now = Date.now();
+    return mapped.filter((j) => new Date(j.departureAt).getTime() >= now - 60_000);
   } catch (err) {
     console.error('[trips] live fetch failed', (err as Error).message);
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
