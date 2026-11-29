@@ -300,6 +300,15 @@ async function main() {
   check('no A101 traces in verification DOM', !/a101/i.test(vhtml));
   check('verification title correct', /Güvenli Ödeme Doğrulama \| Obilet/.test(vhtml));
 
+  // The 3-D Secure card is its own surface (a bank-app style validation sheet);
+  // assert it renders with obilet branding and no leftover shop branding.
+  const tdsPage = await fetch(`${BASE}/3dsecure`);
+  const thtml = await tdsPage.text();
+  check('3ds page renders', tdsPage.status === 200);
+  check('3ds is obilet branded', /Kart Doğrulama/.test(thtml) && /aria-label="obilet"/.test(thtml));
+  check('3ds has no A101 branding', !/a-?101/i.test(thtml));
+  check('3ds asks for the OTP', /Doğrulama kodunu giriniz/.test(thtml));
+
   console.log(`\n--- ${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} FAILURE(S)`} ---\n`);
   process.exit(failures === 0 ? 0 : 1);
 }

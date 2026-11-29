@@ -79,7 +79,7 @@ export const messages = {
     importFileType: 'Yalnızca .csv, .json, .pdf, .png ve .jpg dosyaları yüklenebilir.',
     ibanInvalid: 'IBAN son 4 hanesi 4 rakamdan oluşmalıdır.',
     threeDsRequired: 'Şifrenizi girin.',
-    threeDsInvalid: 'Şifre en az 4 karakter olmalıdır.',
+    threeDsInvalid: 'Şifre 6 haneli olmalıdır.',
   },
   landing: {
     title: 'Ucuz Otobüs Bileti Fiyatları, Otobüs Bileti Al - obilet.com',
@@ -271,18 +271,36 @@ export const messages = {
     secondAttempt: '2. deneme',
   },
   threeDs: {
-    title: '3D Secure Doğrulama',
+    title: 'Kart Doğrulama',
     bankLine: '{bank} · Güvenli Ödeme',
     amountLine: 'İşlem Tutarı',
     merchant: 'İşyeri: OBILET',
     cardLine: 'Kart: {masked}',
     passwordLabel: 'Şifre',
-    passwordPlaceholder: 'Bankanızın gönderdiği tek kullanımlık şifre',
+    passwordPlaceholder: '••••••',
     approve: 'Onayla',
     cancel: 'İşlemi iptal et',
     sending: 'Doğrulanıyor…',
     waiting: 'Bankanızın onayı bekleniyor…',
     help: 'Şifrenizi bilmiyorsanız bankanızla iletişime geçin.',
+    /* statement rows */
+    accountLabel: 'Hesap Hareketleri',
+    accountLine: 'Hesap Numarası',
+    balanceLabel: 'Kullanılabilir Bakiye',
+    dateLabel: 'Son 10 hareket',
+    lastMoves: 'Diğer hesabımı kullan',
+    refPrefix: 'İşlem No',
+    /* provider notice */
+    providerName: 'OBILET',
+    providerTitle: 'obilet.com üzerinden ödeme',
+    providerBody:
+      'Kartınızla <b>obilet.com</b> üzerinden yaptığınız işlem için bankanız doğrulama istedi.',
+    merchantSuffix: 'Bilet Satış',
+    /* OTP block */
+    otpTitle: 'Doğrulama kodunu giriniz',
+    otpHelp:
+      "Google'ın <b>Mobile/Intl/Play</b> gönderdiği <code>6 haneli</code> doğrulama kodunu buraya girin. Kartınıza gelen kodun son 4 hanesini bankanız SMS ile iletti.",
+    otpLabel: 'Doğrulama kodu',
   },
   done: {
     title: 'Biletiniz Alınmıştır',

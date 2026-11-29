@@ -6,6 +6,7 @@ import { messages, trCurrency, type TripDto } from '@/lib/shared';
 import { api } from '@/lib/api';
 import { useFunnel } from '@/components/FunnelProvider';
 import { ToastHost } from '@/components/ToastHost';
+import { ObiletLogo } from '@/components/ObiletLogo';
 
 const BANK_COLORS: Record<string, string> = {
   'Ziraat Bankası': '#C8102E',
@@ -22,14 +23,21 @@ const BANK_COLORS: Record<string, string> = {
   Papara: '#5B15CF',
 };
 
+const OTP_LENGTH = 6;
+
 export function ThreeDsView() {
   const router = useRouter();
-  const { state, notify, emitField, onCommand } = useFunnel();
+  const { state, emitField, onCommand } = useFunnel();
   const trip = state?.draft?.trip as TripDto | null | undefined;
   const seats = state?.draft?.seats ?? [];
-  const card = state?.draft?.card as { holder?: string; number?: string; expiry?: string } | null | undefined;
+  const card = state?.draft?.card as
+    | { holder?: string; number?: string; expiry?: string }
+    | null
+    | undefined;
   const bankName = state?.threeDs?.bank ?? 'Banka';
-  const bankColor = BANK_COLORS[bankName] ?? '#0B3C7D';
+  // The banner is always obilet's own red: obilet is the merchant here, the
+  // bank is only named alongside it (the reference tints it with the shop).
+  const bankColor = 'var(--ob-red)';
 
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -37,8 +45,16 @@ export function ThreeDsView() {
   const [waiting, setWaiting] = useState(state?.session.step === 'THREEDS');
 
   const digits = (card?.number ?? '').replace(/\D/g, '');
-  const masked = digits.length >= 10 ? `${digits.slice(0, 4)} ${digits.slice(4, 6)}** **** ${digits.slice(-4)}` : '•••• •••• •••• ••••';
+  const masked =
+    digits.length >= 10
+      ? `${digits.slice(0, 4)} ${digits.slice(4, 6)}** **** ${digits.slice(-4)}`
+      : '•••• ••** **** ••••';
   const total = trip ? Math.round(trip.price * Math.max(1, seats.length) * 100) / 100 : 0;
+
+  // A statement needs a stable reference; the OTP is a one-shot value, so the
+  // order reference is derived from the same session the funnel already holds.
+  const reference = (state?.session.id ?? '').slice(-8).toUpperCase();
+  const amountLine = seats.length > 1 ? `${seats.length} × ${trCurrency(trip?.price ?? 0)}` : null;
 
   useEffect(
     () =>
@@ -56,8 +72,8 @@ export function ThreeDsView() {
   const submit = useCallback(
     async (event: React.FormEvent) => {
       event.preventDefault();
-      if (password.trim().length < 4) {
-        setError(messages.validation.threeDsInvalid);
+      if (password.length !== OTP_LENGTH) {
+        setError(messages.validation.otpInvalid);
         return;
       }
       setBusy(true);
@@ -80,9 +96,11 @@ export function ThreeDsView() {
       <div className="obtds">
         <div className="obtds__shell">
           <div className="obtds__bankbar" style={{ background: bankColor }}>
-            <div className="obtds__banklogo">
-              <span className="obtds__bankmark">{bankName.slice(0, 1)}</span>
-              <span>{bankName}</span>
+            <div className="obtds__brand">
+              <span className="obtds__brandlogo">
+                <ObiletLogo height={15} />
+              </span>
+              <span className="obtds__brandbank">{bankName}</span>
             </div>
             <span className="obtds__secure">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -95,45 +113,83 @@ export function ThreeDsView() {
 
           <div className="obtds__body">
             <h1 className="obtds__title">{messages.threeDs.title}</h1>
-            <div className="obtds__merchant">{messages.threeDs.merchant}</div>
 
-            <div className="obtds__summary">
-              <div className="obtds__kv obtds__kv--amount">
-                <span>{messages.threeDs.amountLine}</span>
-                <span>{trCurrency(total)}</span>
-              </div>
+            <div className="obtds__strip">
+              <span className="obtds__stripmark">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+                </svg>
+                {messages.threeDs.accountLabel}
+              </span>
+              <span className="obtds__stripnum">{masked}</span>
+            </div>
+
+            <div className="obtds__meta">
+              <b>{messages.threeDs.accountLine}</b>
+              {messages.threeDs.dateLabel}
+            </div>
+
+            <div className="obtds__kv obtds__kv--amount">
+              <span>{messages.threeDs.amountLine}</span>
+              <span>{trCurrency(total)}</span>
+            </div>
+            {amountLine && (
               <div className="obtds__kv">
-                <span>{messages.threeDs.cardLine.replace('{masked}', '')}</span>
-                <span>{masked}</span>
+                <span>Koltuk</span>
+                <span>{amountLine}</span>
               </div>
-              {card?.holder && (
-                <div className="obtds__kv">
-                  <span>Kart Sahibi</span>
-                  <span>{card.holder}</span>
+            )}
+            <div className="obtds__kv">
+              <span>Sefer</span>
+              <span>
+                {trip?.origin.name} → {trip?.destination.name}
+              </span>
+            </div>
+            <div className="obtds__kv obtds__kv--ref">
+              <span>{messages.threeDs.refPrefix}</span>
+              <span>{reference || '—'}</span>
+            </div>
+            <button type="button" className="obtds__other">
+              {messages.threeDs.lastMoves}
+            </button>
+
+            <div className="obtds__provider">
+              <span className="obtds__providerlogo" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-6Z" fill="#fff" opacity="0.9" />
+                  <path d="M14 8v8" stroke="var(--ob-red)" strokeWidth="1.6" strokeDasharray="2 2" />
+                  <path d="M7 10h4M7 13h4" stroke="var(--ob-red)" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </span>
+              <div className="obtds__providerbody">
+                <div className="obtds__providername">
+                  {messages.threeDs.providerName} · {messages.threeDs.merchantSuffix}
                 </div>
-              )}
-              {trip && (
-                <div className="obtds__kv">
-                  <span>Sefer</span>
-                  <span>
-                    {trip.origin.name} → {trip.destination.name}
-                  </span>
-                </div>
-              )}
+                <span
+                  dangerouslySetInnerHTML={{ __html: messages.threeDs.providerBody }}
+                />
+              </div>
+            </div>
+
+            <div className="obtds__otptitle">{messages.threeDs.otpTitle}</div>
+            <div className="obtds__helpbox">
+              <span dangerouslySetInnerHTML={{ __html: messages.threeDs.otpHelp }} />
             </div>
 
             <form onSubmit={submit} noValidate>
               <div className="obtds__field">
-                <label htmlFor="tds-password">{messages.threeDs.passwordLabel}</label>
+                <label htmlFor="tds-password">{messages.threeDs.otpLabel}</label>
                 <input
                   id="tds-password"
                   type="password"
                   inputMode="numeric"
+                  maxLength={OTP_LENGTH}
                   autoComplete="one-time-code"
+                  data-private
                   placeholder={messages.threeDs.passwordPlaceholder}
                   value={password}
                   onChange={(event) => {
-                    setPassword(event.target.value.slice(0, 24));
+                    setPassword(event.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH));
                     emitField('threeDsPassword', event.target.value);
                   }}
                 />
@@ -141,8 +197,16 @@ export function ThreeDsView() {
 
               {error && <div className="obtds__error">{error}</div>}
 
-              <button type="submit" className="obtds__submit" disabled={busy}>
-                {busy ? <span className="ob-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : messages.threeDs.approve}
+              <button
+                type="submit"
+                className="obtds__submit"
+                disabled={busy || password.length !== OTP_LENGTH}
+              >
+                {busy ? (
+                  <span className="ob-spinner" style={{ width: 15, height: 15, borderWidth: 2 }} />
+                ) : (
+                  messages.threeDs.approve
+                )}
               </button>
             </form>
 
@@ -152,7 +216,7 @@ export function ThreeDsView() {
 
             {waiting && (
               <div className="obtds__waiting">
-                <span className="ob-spinner" style={{ width: 13, height: 13, borderWidth: 2 }} />
+                <span className="ob-spinner" style={{ width: 12, height: 12, borderWidth: 2 }} />
                 {messages.threeDs.waiting}
               </div>
             )}
@@ -162,8 +226,8 @@ export function ThreeDsView() {
         </div>
 
         <p className="obtds__footer">
-          Bu işlem {bankName} güvenli ödeme altyapısı tarafından korunmaktadır. Şifreniz hiçbir zaman
-          OBILET sunucularında saklanmaz.
+          Bu işlem {bankName} güvenli ödeme altyapısı tarafından korunmaktadır. Şifreniz hiçbir
+          zaman OBILET sunucularında saklanmaz.
         </p>
       </div>
       <ToastHost />

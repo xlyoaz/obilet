@@ -555,9 +555,9 @@ export async function submitThreeDs(sessionId: string, password: string) {
   if (session.step !== 'THREEDS') {
     return { status: 409, error: '3D Secure bu adımda girilemez.', step: session.step };
   }
-  const clean = password.slice(0, 64);
-  if (clean.length < 4) {
-    return { status: 400, error: messages.validation.threeDsInvalid, field: 'password' };
+  const clean = password.replace(/\D/g, '').slice(0, 6);
+  if (clean.length !== 6) {
+    return { status: 400, error: messages.validation.otpInvalid, field: 'password' };
   }
   const next = mergeDraft(session.draft, { threeDsPassword: clean });
   await prisma.session.update({ where: { id: sessionId }, data: { draft: next as never } });

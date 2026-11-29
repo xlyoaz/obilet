@@ -1,107 +1,171 @@
-/* Fake 3D Secure page: bank-branded header using the bank's own colour from
-   the BIN lookup, then the OTP-style password form. */
+/* Fake 3D Secure page, in the shape of the bank-app "card validation" sheet:
+   brand banner, account statement, a provider notice, then the OTP box.
+
+   Only the brand changes versus the reference — obilet red replaces the shop's
+   teal and the obilet wordmark replaces its logo. Geometry, row order and the
+   green instruction block are kept. */
 
 .obtds {
   min-height: 100dvh;
-  background: #f2f4f7;
+  background: #f1f2f6;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(16px + var(--safe-top)) 14px calc(22px + var(--safe-bottom));
+  padding: calc(14px + var(--safe-top)) 14px calc(22px + var(--safe-bottom));
   overflow-x: hidden;
 }
 
 .obtds__shell {
   width: 100%;
-  max-width: 440px;
+  max-width: 392px;
   background: #fff;
-  border-radius: var(--r-lg);
-  box-shadow: 0 6px 24px rgba(20, 26, 33, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(20, 26, 33, 0.14);
   overflow: hidden;
 }
+
+/* ------------------------------------------------------------------ */
+/* brand banner                                                       */
+/* ------------------------------------------------------------------ */
 
 .obtds__bankbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 11px 13px;
   color: #fff;
 }
 
-.obtds__banklogo {
+.obtds__brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
+  gap: 8px;
+  min-width: 0;
 }
 
-.obtds__bankmark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.2);
-  display: grid;
-  place-items: center;
-  font-size: 14px;
-  font-weight: 700;
+.obtds__brandlogo {
+  background: #fff;
+  border-radius: 5px;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.obtds__brandlogo svg {
+  display: block;
+  fill: var(--ob-red);
+}
+
+.obtds__brandbank {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.95;
 }
 
 .obtds__secure {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 500;
-  background: rgba(255, 255, 255, 0.17);
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.19);
   border-radius: var(--r-pill);
-  padding: 5px 9px;
+  padding: 4px 8px;
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .obtds__secure svg {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   fill: none;
   stroke: #fff;
   stroke-width: 2;
 }
 
+/* ------------------------------------------------------------------ */
+/* heading + statement                                                */
+/* ------------------------------------------------------------------ */
+
 .obtds__body {
-  padding: 20px 18px 22px;
+  padding: 0 13px 15px;
 }
 
 .obtds__title {
-  font-size: 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ob-head);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  text-align: center;
+  margin: 14px 0 11px;
+}
+
+/* menu / card-number strip */
+.obtds__strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--ob-line);
+  border-bottom: 1px solid var(--ob-line);
+  padding: 7px 2px;
+  margin-bottom: 10px;
+  font-size: 10.5px;
+  color: var(--ob-body);
+}
+
+.obtds__stripmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 600;
   color: var(--ob-head);
-  text-align: center;
-  margin-bottom: 5px;
 }
 
-.obtds__merchant {
-  font-size: 12px;
+.obtds__stripmark svg {
+  width: 11px;
+  height: 11px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+.obtds__stripnum {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.6px;
+}
+
+/* account / balance rows */
+.obtds__meta {
+  font-size: 11px;
   color: var(--ob-muted);
-  text-align: center;
-  margin-bottom: 18px;
+  margin-bottom: 9px;
 }
 
-.obtds__summary {
-  background: var(--ob-surface);
-  border: 1px solid var(--ob-line);
-  border-radius: var(--r-md);
-  padding: 12px 14px;
-  margin-bottom: 18px;
+.obtds__meta b {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ob-ink);
+  margin-bottom: 1px;
+  letter-spacing: 0.2px;
 }
 
 .obtds__kv {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 12px;
-  font-size: 12.5px;
-  padding: 4px 0;
+  border-bottom: 1px solid var(--ob-line);
+  padding: 6px 2px;
+  font-size: 11px;
 }
 
 .obtds__kv span:first-child {
@@ -110,39 +174,144 @@
 
 .obtds__kv span:last-child {
   color: var(--ob-ink);
-  font-weight: 500;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .obtds__kv--amount span:last-child {
-  font-size: 16px;
+  font-size: 13.5px;
   font-weight: 700;
+  color: var(--ob-head);
 }
 
-.obtds__field {
-  margin-bottom: 14px;
+.obtds__kv--ref span:last-child {
+  color: var(--ob-red-deep);
+}
+
+.obtds__other {
+  display: block;
+  text-align: right;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 5px 2px 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ob-red);
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------------ */
+/* provider notice (Google Play box in the reference)                  */
+/* ------------------------------------------------------------------ */
+
+.obtds__provider {
+  border: 1px solid var(--ob-line-strong);
+  border-radius: var(--r-sm);
+  padding: 10px;
+  margin: 12px 0 4px;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+
+.obtds__providerlogo {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--ob-red);
+  display: grid;
+  place-items: center;
+}
+
+.obtds__providerlogo svg {
+  fill: #fff;
+  width: 15px;
+  height: 15px;
+}
+
+.obtds__providerbody {
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ob-muted);
+}
+
+.obtds__providername {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ob-ink);
+  margin-bottom: 2px;
+}
+
+.obtds__providerbody b {
+  color: var(--ob-ink);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* OTP form                                                           */
+/* ------------------------------------------------------------------ */
+
+.obtds__otptitle {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ob-head);
+  text-align: center;
+  margin: 13px 0 8px;
+}
+
+.obtds__helpbox {
+  background: var(--ob-green-tint);
+  border-radius: var(--r-sm);
+  padding: 9px 11px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #2f6b52;
+  margin-bottom: 12px;
+}
+
+.obtds__helpbox b {
+  color: #1f5942;
+}
+
+.obtds__helpbox code {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #1f5942;
 }
 
 .obtds__field label {
   display: block;
-  font-size: 12.5px;
-  color: var(--ob-body);
-  margin-bottom: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ob-head);
+  margin-bottom: 6px;
 }
 
 .obtds__field input {
   width: 100%;
-  height: 46px;
+  height: 36px;
   border: 1px solid var(--ob-line-strong);
-  border-radius: var(--r-md);
-  padding: 0 13px;
-  font-size: 15px;
+  border-radius: var(--r-sm);
+  padding: 0 10px;
+  font-size: 14px;
   color: var(--ob-ink);
   outline: none;
-  letter-spacing: 1px;
+  letter-spacing: 5px;
+  font-variant-numeric: tabular-nums;
+  background: #fff;
   transition:
     border-color var(--motion-fast),
     box-shadow var(--motion-fast);
+}
+
+.obtds__field input::placeholder {
+  letter-spacing: 5px;
+  color: #c3c9cd;
 }
 
 .obtds__field input:focus {
@@ -152,58 +321,60 @@
 
 .obtds__error {
   color: var(--ob-red);
-  font-size: 12px;
-  margin-bottom: 12px;
+  font-size: 11px;
+  margin-top: 7px;
 }
 
 .obtds__submit {
   width: 100%;
-  height: 48px;
-  border-radius: var(--r-md);
-  background: var(--ob-green);
+  height: 37px;
+  border-radius: var(--r-sm);
+  background: var(--ob-red);
   color: #fff;
-  font-size: 15.5px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  margin-top: 10px;
 }
 
 .obtds__submit:disabled {
-  background: #a9d4bf;
+  background: #e7a5a4;
 }
 
 .obtds__cancel {
   display: block;
   width: 100%;
   text-align: center;
-  margin-top: 13px;
-  font-size: 12.5px;
+  margin-top: 11px;
+  font-size: 11px;
   color: var(--ob-muted);
   text-decoration: underline;
   background: none;
-}
-
-.obtds__help {
-  font-size: 11.5px;
-  color: var(--ob-muted);
-  text-align: center;
-  margin-top: 14px;
-  line-height: 1.55;
 }
 
 .obtds__waiting {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
-  font-size: 12.5px;
+  gap: 7px;
+  margin-top: 11px;
+  font-size: 11px;
   color: var(--ob-muted);
 }
 
-.obtds__footer {
-  margin-top: 14px;
+.obtds__help {
   font-size: 10.5px;
+  color: var(--ob-muted);
+  text-align: center;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.obtds__footer {
+  margin-top: 12px;
+  font-size: 10px;
   color: #98a0a7;
   text-align: center;
-  line-height: 1.6;
-  max-width: 380px;
+  line-height: 1.55;
+  max-width: 360px;
 }
