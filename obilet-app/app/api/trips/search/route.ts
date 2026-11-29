@@ -16,6 +16,6 @@ export async function POST(req: NextRequest) {
   if (!originId || !destinationId) return fail(400, 'validation', messages.validation.originRequired);
   if (!isValidTravelDate(date)) return fail(400, 'validation', messages.validation.datePast);
 
-  const payload = await searchTrips({ originId, destinationId, date });
+  const payload = await searchTrips({ originId, destinationId, date, passengers: 1 });
   return json(payload);
 }

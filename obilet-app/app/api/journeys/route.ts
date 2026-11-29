@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     return json({ journeys: [], source: 'unavailable', error: 'validation' }, 400);
   }
 
-  const payload = await searchTrips({ originId, destinationId: destId, date });
+  const payload = await searchTrips({ originId, destinationId: destId, date, passengers: 1 });
 
   const journeys = payload.trips.map((trip) => ({
     id: trip.id,

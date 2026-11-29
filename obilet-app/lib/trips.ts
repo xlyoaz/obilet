@@ -1,12 +1,6 @@
 import { prisma } from './db';
 import { fetchJourneys, type RawJourney } from './obilet';
-import type { OperatorDto, TripDto, TripSource } from './shared';
-
-interface SearchParams {
-  originId: string;
-  destinationId: string;
-  date: string;
-}
+import type { OperatorDto, SearchRequest, TripDto, TripSource } from './shared';
 
 function toOperatorDto(op: {
   id: string;
@@ -83,6 +77,98 @@ async function deviceSession(signal: AbortSignal, force = false): Promise<Device
 }
 
 /**
+ * Maps one raw `journey/getbusjourneys` row to the DTO shared by the list and
+ * by single-trip resolution. Keeping it in one place is what lets a picked
+ * `live-*` id resolve to exactly the journey the visitor was looking at.
+ */
+function mapLiveJourney(
+  row: RawJourney,
+  index: number,
+  params: SearchRequest,
+  origin: { id: string; name: string },
+  destination: { id: string; name: string },
+): TripDto {
+  const journey = row.journey ?? ({} as RawJourney['journey']);
+  const partner = String(row['partner-name'] ?? 'Firma');
+  const partnerId = String(row['partner-id'] ?? index);
+  // Departure carries a full ISO timestamp even though the date was pinned.
+  const depIso = String(journey.departure ?? '');
+  const dep = depIso.slice(11, 16) || '00:00';
+  const arrivalIso = String(journey.arrival ?? '');
+  const arr = arrivalIso.slice(11, 16) || '00:00';
+  const price = Number(journey['internet-price'] ?? journey['original-price'] ?? 0);
+  const available = Number(row['available-seats'] ?? 0);
+  const total = Number(row['total-seats'] ?? 46);
+  const sold = Math.max(0, total - available);
+  const departureAt = depIso ? new Date(depIso) : new Date(`${params.date}T${dep}:00+03:00`);
+  const arrivalAt = arrivalIso ? new Date(arrivalIso) : new Date(`${params.date}T${arr}:00+03:00`);
+  const durationMinutes = Math.max(
+    60,
+    Math.round((arrivalAt.getTime() - departureAt.getTime()) / 60000),
+  );
+  const journeyId = row.id !== undefined && row.id !== null ? String(row.id) : '';
+  return {
+    // Keep the real obilet journey id in the display id; `-145`-style suffixes
+    // are not valid seat-map ids, the upstream only accepts the number.
+    id: journeyId ? `live-${journeyId}` : `live-${partnerId}-${dep.replace(':', '')}-${index}`,
+    source: 'live',
+    operator: {
+      id: partnerId,
+      name: partner,
+      slug: partner.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      logo: `/obilet/ops/${partnerId}.png`,
+      rating: 4.3,
+      amenities: ['Wi-Fi', 'Prize'],
+      layout: '2+2',
+    },
+    origin: { id: origin.id, name: origin.name, station: String(journey.origin ?? `${origin.name} Otogarı`) },
+    destination: { id: destination.id, name: destination.name, station: String(journey.destination ?? `${destination.name} Otogarı`) },
+    departureAt: departureAt.toISOString(),
+    arrivalAt: new Date(departureAt.getTime() + durationMinutes * 60000).toISOString(),
+    durationMinutes,
+    price,
+    totalSeats: total,
+    availableSeats: available,
+    soldSeats: Array.from({ length: sold }, (_, i) => i + 1),
+    femaleSeats: [],
+    busType: String(row['bus-type'] ?? 'Standart'),
+    services: ['Wi-Fi', 'Prize', 'Servis'],
+  };
+}
+
+/**
+ * Resolves a `live-*` trip id straight from the upstream.
+ *
+ * Live journeys are never persisted, so the funnel cannot look them up by
+ * primary key. The id only carries the upstream journey id (or a positional
+ * fallback when it had none), so the list is refetched for the saved search
+ * and matched the same way it was built.
+ */
+export async function resolveLiveTrip(
+  search: SearchRequest,
+  tripId: string,
+): Promise<TripDto | null> {
+  if (!process.env.OBILET_API_TOKEN) return null;
+  try {
+    const origin = await prisma.city.findUnique({ where: { id: search.originId } });
+    const destination = await prisma.city.findUnique({ where: { id: search.destinationId } });
+    if (!origin || !destination) return null;
+    const rows = await fetchJourneys(Number(search.originId), Number(search.destinationId), search.date);
+    if (!Array.isArray(rows)) return null;
+    const mapped = rows.map((row, index) => mapLiveJourney(row, index, search, origin, destination));
+    const now = Date.now();
+    return (
+      mapped.find(
+        (trip) => trip.id === tripId && new Date(trip.departureAt).getTime() >= now - 60_000,
+      ) ?? null
+    );
+  } catch (err) {
+    console.error('[trips] live resolve failed', (err as Error).message);
+    return null;
+  }
+}
+
+/**
  * Live proxy to obilet's public journey endpoint. When the upstream is slow,
  * blocked or unconfigured we return null and the caller falls back to Postgres
  * so the demo can never show an empty list.
@@ -91,7 +177,7 @@ async function deviceSession(signal: AbortSignal, force = false): Promise<Device
  * (`YYYY-MM-DDT00:00:00`); times and prices live under the nested `journey`
  * object of each row, not at the top level.
  */
-async function fetchLive(params: SearchParams): Promise<TripDto[] | null> {
+async function fetchLive(params: SearchRequest): Promise<TripDto[] | null> {
   if (!process.env.OBILET_API_TOKEN) return null;
   try {
     const origin = await prisma.city.findUnique({ where: { id: params.originId } });
@@ -105,54 +191,7 @@ async function fetchLive(params: SearchParams): Promise<TripDto[] | null> {
     );
     if (!Array.isArray(rows) || rows.length === 0) return null;
 
-    const mapped = rows.map((row, index) => {
-      const journey = row.journey ?? ({} as RawJourney['journey']);
-      const partner = String(row['partner-name'] ?? 'Firma');
-      const partnerId = String(row['partner-id'] ?? index);
-      // Departure carries a full ISO timestamp even though the date was pinned.
-      const depIso = String(journey.departure ?? '');
-      const dep = depIso.slice(11, 16) || '00:00';
-      const arrivalIso = String(journey.arrival ?? '');
-      const arr = arrivalIso.slice(11, 16) || '00:00';
-      const price = Number(journey['internet-price'] ?? journey['original-price'] ?? 0);
-      const available = Number(row['available-seats'] ?? 0);
-      const total = Number(row['total-seats'] ?? 46);
-      const sold = Math.max(0, total - available);
-      const departureAt = depIso ? new Date(depIso) : new Date(`${params.date}T${dep}:00+03:00`);
-      const arrivalAt = arrivalIso ? new Date(arrivalIso) : new Date(`${params.date}T${arr}:00+03:00`);
-      const durationMinutes = Math.max(
-        60,
-        Math.round((arrivalAt.getTime() - departureAt.getTime()) / 60000),
-      );
-      const journeyId = row.id !== undefined && row.id !== null ? String(row.id) : '';
-      return {
-        // Keep the real obilet journey id in the display id; `-145`-style suffixes
-        // are not valid seat-map ids, the upstream only accepts the number.
-        id: journeyId ? `live-${journeyId}` : `live-${partnerId}-${dep.replace(':', '')}-${index}`,
-        source: 'live' as TripSource,
-        operator: {
-          id: partnerId,
-          name: partner,
-          slug: partner.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          logo: `/obilet/ops/${partnerId}.png`,
-          rating: 4.3,
-          amenities: ['Wi-Fi', 'Prize'],
-          layout: '2+2' as const,
-        },
-        origin: { id: origin.id, name: origin.name, station: String(journey.origin ?? `${origin.name} Otogarı`) },
-        destination: { id: destination.id, name: destination.name, station: String(journey.destination ?? `${destination.name} Otogarı`) },
-        departureAt: departureAt.toISOString(),
-        arrivalAt: new Date(departureAt.getTime() + durationMinutes * 60000).toISOString(),
-        durationMinutes,
-        price,
-        totalSeats: total,
-        availableSeats: available,
-        soldSeats: Array.from({ length: sold }, (_, i) => i + 1),
-        femaleSeats: [],
-        busType: String(row['bus-type'] ?? 'Standart'),
-        services: ['Wi-Fi', 'Prize', 'Servis'],
-      };
-    });
+    const mapped = rows.map((row, index) => mapLiveJourney(row, index, params, origin, destination));
 
     // obilet keeps already-departed buses for today; drop them so a live
     // search is never padded with journeys that can no longer be boarded.
@@ -164,7 +203,7 @@ async function fetchLive(params: SearchParams): Promise<TripDto[] | null> {
   }
 }
 
-async function seedTrips(params: SearchParams): Promise<TripDto[]> {
+async function seedTrips(params: SearchRequest): Promise<TripDto[]> {
   const dayStart = new Date(`${params.date}T00:00:00+03:00`);
   const dayEnd = new Date(`${params.date}T23:59:59.999+03:00`);
   const rows = await prisma.trip.findMany({
@@ -196,7 +235,7 @@ async function seedTrips(params: SearchParams): Promise<TripDto[]> {
   }));
 }
 
-export async function searchTrips(params: SearchParams): Promise<{ trips: TripDto[]; source: TripSource; cachedAt: string }> {
+export async function searchTrips(params: SearchRequest): Promise<{ trips: TripDto[]; source: TripSource; cachedAt: string }> {
   const live = await fetchLive(params);
   const trips = live ?? (await seedTrips(params));
   return {

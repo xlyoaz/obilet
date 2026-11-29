@@ -3,6 +3,7 @@ import { decryptSecret, encryptSecret, generateOtp } from './auth';
 import { bankForBin } from './banks';
 import { readDraft, mergeDraft, type DraftShape } from './session';
 import { addEvent, setStep, touch, queueCommand } from './http';
+import { resolveLiveTrip } from './trips';
 import {
   cardBrand,
   cardBrandLabel,
@@ -216,7 +217,33 @@ export async function selectTrip(sessionId: string, tripId: string) {
     where: { id: tripId },
     include: { operator: true, origin: true, destination: true },
   });
-  if (!trip) return { status: 404, error: messages.trips.noResultsFiltered };
+
+  // Live journeys are proxied on the fly and never stored, so they cannot be
+  // looked up by primary key; re-resolve them against the upstream instead.
+  if (!trip) {
+    const search = readDraft(session.draft).search;
+    const live =
+      search && tripId.startsWith('live-')
+        ? await resolveLiveTrip(search, tripId)
+        : null;
+    if (!live) return { status: 404, error: messages.trips.noResultsFiltered };
+    const draft = mergeDraft(session.draft, {
+      trip: live,
+      seats: [],
+      passengers: null,
+      card: null,
+      bank: null,
+      import: null,
+    });
+    await prisma.session.update({ where: { id: sessionId }, data: { draft: draft as never } });
+    await setStep(sessionId, 'OPERATOR', 'trip-selected');
+    await addEvent(sessionId, 'trip_selected', {
+      tripId: live.id,
+      operator: live.operator.name,
+      price: live.price,
+    });
+    return { ok: true };
+  }
 
   const tripDto: TripDto = {
     id: trip.id,
@@ -742,7 +769,9 @@ export async function completeOrder(sessionId: string, approved: boolean) {
   const order = await prisma.order.create({
     data: {
       sessionId,
-      tripId: trip?.id ?? null,
+      // Live journeys have no persisted `Trip` row, so the FK must stay empty
+      // for them; the full trip is already preserved in the session draft.
+      tripId: trip?.id.startsWith('live-') ? null : (trip?.id ?? null),
       pnr,
       seats,
       passengerName: draft.passengers?.passengers?.[0]?.fullName
