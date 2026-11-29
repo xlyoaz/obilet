@@ -1,13 +1,13 @@
 # File tree
 
-Obilet.com clone. Two deployables live here:
+Obilet.com clone. Two separate projects live here, each in its own top-level directory:
 
 - `obilet-app/` — **the live product.** Self-contained Next.js 14 app on Vercel (route handlers instead of Express, long-poll/SSE instead of WebSockets, Postgres instead of Redis). This is the one that matters.
-- `apps/` + `packages/shared/` — the legacy npm-workspace monorepo (Express API + Next.js site). Not built or deployed; kept as the reference implementation and as the base for a future self-hosted install. See `README.md`.
+- `legacy/` — the original npm-workspace monorepo (Express API + Next.js site + shared package). Not built or deployed; kept as the reference implementation and as the base for a future self-hosted install. Its own `README.md`, `package.json` and lockfile live inside it.
 
-`obilet-app/` is **not** a workspace of the root `package.json` and has its own lockfile and `node_modules`.
+The root holds no manifest of its own: `obilet-app/` and `legacy/` are independent npm projects, each with its own lockfile and `node_modules`.
 
-Generated output (`node_modules/`, `.next/`, `obilet-app/.vercel/`, `*.tsbuildinfo`) is omitted.
+Generated output (`node_modules/`, `.next/`, `.vercel/`, `*.tsbuildinfo`) is omitted.
 
 ## Root
 
@@ -15,20 +15,27 @@ Generated output (`node_modules/`, `.next/`, `obilet-app/.vercel/`, `*.tsbuildin
 | --- | --- |
 | `TREE.md` | This file. |
 | `README.md` | Which project to use, how to run each, and the duplication pitfalls. |
-| `package.json` | Workspace root for `apps/*` + `packages/*` only. Builds/typechecks the legacy packages; its `dev` script runs legacy API + site together. |
-| `package-lock.json` | Locked dependency graph for the legacy monorepo. |
-| `.env.example` | Legacy stack environment template: Postgres, Redis, JWT/card secrets, Telegram, obilet upstream, admin IP allowlist. `obilet-app` has its own separate template. |
-| `scripts/smoke.mjs` | End-to-end HTTP smoke test against a running Express API (`:4000`): CSRF, session, search, seats, card, import, OTP both verdicts, 3DS, approval, admin login/dashboard. `obilet-app/scripts/smoke.mjs` is the separate, newer one. |
-| `apps/api/**` | Express + `ws` + Redis API — legacy, see below. |
-| `apps/site/**` | Next.js site of the monorepo — legacy, see below. |
-| `packages/shared/**` | Shared state machine, messages, DTOs and validation — legacy, see below. |
 | `obilet-app/**` | Production Next.js app, independently installed and deployed — see below. |
+| `legacy/**` | The whole legacy workspace — see below. |
 
 There is no `docker-compose.yml` and no `nginx/` directory in this repo yet.
 
-## `packages/shared/`
+## `legacy/`
 
-Compiled to `dist/` and imported by both `apps/api` and `apps/site`.
+| Path | Purpose |
+| --- | --- |
+| `README.md` | How to run the legacy stack, its gaps, and the drift pitfalls. |
+| `package.json` | Workspace root for `apps/*` + `packages/*`. Builds/typechecks the packages; its `dev` script runs API + site together. |
+| `package-lock.json` | Locked dependency graph for the legacy workspace. |
+| `.env.example` | Legacy stack environment template: Postgres, Redis, JWT/card secrets, Telegram, obilet upstream, admin IP allowlist. `obilet-app` has its own separate template. |
+| `scripts/smoke.mjs` | End-to-end HTTP smoke test against a running Express API (`:4000`): CSRF, session, search, seats, card, import, OTP both verdicts, 3DS, approval, admin login/dashboard. `obilet-app/scripts/smoke.mjs` is the separate, newer one. |
+| `apps/api/**` | Express + `ws` + Redis API (`legacy/apps/api`). Not built or deployed. |
+| `apps/site/**` | Next.js site of the monorepo (`legacy/apps/site`). Not built or deployed. |
+| `packages/shared/**` | Shared state machine, messages, DTOs and validation (`legacy/packages/shared`). |
+
+## `legacy/packages/shared/`
+
+Compiled to `dist/` and imported by both `legacy/apps/api` and `legacy/apps/site`.
 
 | Path | Purpose |
 | --- | --- |
@@ -43,7 +50,7 @@ Compiled to `dist/` and imported by both `apps/api` and `apps/site`.
 | `dist/*.{js,d.ts}` | Built output of the five modules above. |
 | `package.json`, `tsconfig.json` | Package manifest and CommonJS build config. |
 
-## `apps/api/`
+## `legacy/apps/api/`
 
 Express server of the compose stack. Entry: `src/server.ts` mounts `/api/admin`, `/api/me`, `/api/upload`, then the public router.
 w
@@ -77,7 +84,7 @@ w
 | `prisma/migrations/migration_lock.toml` | Prisma migration provider lock. |
 | `package.json`, `tsconfig.json` | Scripts (dev/build/typecheck/migrate/seed) and TS config. |
 
-## `apps/site/`
+## `legacy/apps/site/`
 
 Next.js App Router site of the monorepo (pre-Vercel). Mirrors the `obilet-app` funnel but talks to the Express API and uses WebSockets.
 

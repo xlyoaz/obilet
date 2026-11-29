@@ -5,14 +5,14 @@ Vercel scope: `yusufguneraydin-9930` · Neon project: `nameless-wave-03393662` (
 
 ## Architecture on Vercel
 
-The `docker compose` stack in `../` assumes long-lived processes (WebSockets, Redis,
+The `docker compose` stack in `../legacy/` assumes long-lived processes (WebSockets, Redis,
 a Telegram polling loop). Vercel Functions have none of those, so `obilet-app/` is a
 single self-contained Next.js 14 project that keeps the same funnel, admin panel and
 Telegram bot but swaps the infrastructure:
 
 | Compose stack | This deployment |
 | --- | --- |
-| Express API (`apps/api`) | Next.js Route Handlers under `app/api/**` |
+| Express API (`legacy/apps/api`) | Next.js Route Handlers under `app/api/**` |
 | `wss://…/rt` (visitor) | 3s long-poll on `POST /api/me/poll` (+5s heartbeat) |
 | `wss://…/rt` (admin) | Server-Sent Events on `GET /api/admin/stream` |
 | Redis pub/sub | Postgres append-only tables (`Event`, `OperatorCommand`, `ReplayChunk`) |
@@ -205,6 +205,6 @@ assertions on the verification page.
   request after idle pays a ~2–3s resume. Warm requests are ~0.7s.
 - Admin SSE streams are reconnected every ~50s (Vercel function ceiling); the panel
   reopens instantly, so the connection badge never shows a gap.
-- `docker compose` files for the original monorepo are intended to live in `../` for a
+- `docker compose` files for the original monorepo are intended to live in `../legacy/` for a
   self-hosted deployment; they are **not present yet** (no `docker-compose.yml`, no `nginx/`), so
   the legacy stack is reference-only and not directly runnable. `../README.md` tracks this.
