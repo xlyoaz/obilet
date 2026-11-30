@@ -210,10 +210,13 @@ export async function saveSearch(sessionId: string, body: Record<string, unknown
 export async function selectTrip(sessionId: string, tripId: string) {
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   if (!session) return { status: 404, error: messages.admin.error.notFound };
-  // LANDING counts too: a deep link straight to `/seferler/...` renders the
-  // list from the URL and never goes through the homepage search submit that
-  // promotes the step to SEARCH, so selecting there would otherwise 409.
-  if (!['LANDING', 'SEARCH', 'TRIPS'].includes(session.step)) {
+  // Selecting a trip is really "start this funnel from the results", so it is
+  // allowed from anywhere the list can be reached — LANDING included, since a
+  // deep link renders the list from the URL and never runs the homepage search
+  // submit that promotes the step to SEARCH. Only a finished or operator-held
+  // order keeps its place.
+  const locked: Step[] = ['DONE', 'FAILED', 'ABANDONED'];
+  if (locked.includes(session.step)) {
     return { status: 409, error: 'Sefer seçimi bu adımda yapılamaz.', step: session.step };
   }
   const trip = await prisma.trip.findUnique({
